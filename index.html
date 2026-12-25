@@ -313,12 +313,12 @@
       </div>
       <div class="grid-2">
         <label>
-          <span class="label-row">Duração Mín. (s) <strong id="valDurMin">15s</strong></span>
-          <input type="range" id="durMin" min="5" max="45" value="15" />
+          <span class="label-row">Duração Mín. (s) <strong id="valDurMin">30s</strong></span>
+          <input type="range" id="durMin" min="15" max="60" value="30" />
         </label>
         <label>
-          <span class="label-row">Duração Máx. (s) <strong id="valDurMax">35s</strong></span>
-          <input type="range" id="durMax" min="10" max="60" value="35" />
+          <span class="label-row">Duração Máx. (s) <strong id="valDurMax">50s</strong></span>
+          <input type="range" id="durMax" min="30" max="90" value="50" />
         </label>
       </div>
       <div class="toggle-row">
@@ -402,10 +402,10 @@ document.addEventListener('DOMContentLoaded', () => {
     scaleKey: 'pentatonic',
     speedMin: 0.7,
     speedMax: 1.8,
-    durMin: 15,
-    durMax: 35,
+    durMin: 30,
+    durMax: 50,
     watermark: true,
-    targetDuration: 26,
+    targetDuration: 40,
     elapsed: 0,
     finished: false,
     winner: null,
@@ -578,6 +578,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const mult = getSpeedMult(sim.elapsed, sim.targetDuration);
     const subSteps = mult > 1.3 ? 3 : 2;
     const stepDt = (dt * mult) / subSteps;
+    const canEliminate = sim.elapsed >= state.durMin;
 
     for (let s = 0; s < subSteps; s++) {
       if (sim.finished) break;
@@ -637,7 +638,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      // Line cutting (battle mode) - generous hit radius + sub-steps
+      // Line cutting (battle mode) with minimum duration protection
       if (state.mode === 'battle') {
         for (const attacker of sim.balls) {
           if (!attacker.alive) continue;
@@ -645,11 +646,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!victim.alive || victim.id === attacker.id) continue;
             for (let li = victim.lines.length - 1; li >= 0; li--) {
               const line = victim.lines[li];
-              if (sim.elapsed - line.bornAt < 0.10) continue;
+              if (sim.elapsed - line.bornAt < 0.22) continue;
+              // Protect last line until durMin is reached
+              if (!canEliminate && victim.lines.length <= 1) continue;
+
               const ax = CX + Math.cos(line.angle) * R;
               const ay = CY + Math.sin(line.angle) * R;
               const res = pointToSegDist(attacker.x, attacker.y, victim.x, victim.y, ax, ay);
-              if (res.dist <= BALL_R * 1.15) {
+              if (res.dist <= BALL_R * 0.95) {
                 victim.lines.splice(li, 1);
                 attacker.cuts++;
                 if (visual) {
@@ -657,7 +661,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   spawnPopup(res.cx, res.cy - 10, '-1', victim.color);
                   playNote('cut', attacker.id);
                 }
-                if (victim.lines.length === 0) {
+                if (victim.lines.length === 0 && canEliminate) {
                   victim.alive = false;
                   if (visual) {
                     spawnSparks(victim.x, victim.y, victim.color, 22);
@@ -672,7 +676,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const alive = sim.balls.filter(b => b.alive);
-    if ((state.mode === 'battle' && alive.length <= 1) || sim.elapsed >= sim.targetDuration) {
+    if ((canEliminate && state.mode === 'battle' && alive.length <= 1) || sim.elapsed >= sim.targetDuration) {
       sim.finished = true;
       const pool = alive.length > 0 ? alive : sim.balls;
       pool.sort((a, b) => (b.lines.length - a.lines.length) || (b.cuts - a.cuts));
