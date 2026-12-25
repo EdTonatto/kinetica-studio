@@ -241,7 +241,7 @@
         <button id="btnFindValid">🔍 Buscar Seed Válida</button>
       </div>
       <div class="toggle-row">
-        <span>Filtrar seeds (pré-simulação assíncrona)</span>
+        <span>Filtrar seeds (pré-simulação pura)</span>
         <input type="checkbox" id="filterToggle" checked />
       </div>
     </div>
@@ -272,18 +272,18 @@
           <input type="range" id="ballCount" min="2" max="8" value="4" />
         </label>
         <label>
-          <span class="label-row">Linhas Iniciais <strong id="valInitLines">10</strong></span>
-          <input type="range" id="initLines" min="2" max="15" value="10" />
+          <span class="label-row">Linhas Iniciais <strong id="valInitLines">12</strong></span>
+          <input type="range" id="initLines" min="2" max="20" value="12" />
         </label>
       </div>
       <div class="grid-2">
         <label>
           <span class="label-row">Máx. de linhas / bola</span>
           <select id="maxLinesSelect">
-            <option value="10">10</option>
             <option value="15">15</option>
-            <option value="20" selected>20</option>
-            <option value="30">30</option>
+            <option value="20">20</option>
+            <option value="25" selected>25</option>
+            <option value="35">35</option>
             <option value="999">Ilimitado</option>
           </select>
         </label>
@@ -303,12 +303,12 @@
       <div class="section-title">Velocidade & Duração</div>
       <div class="grid-2">
         <label>
-          <span class="label-row">Vel. Inicial <strong id="valSpeedMin">0.7x</strong></span>
-          <input type="range" id="speedMin" min="0.5" max="1.5" step="0.1" value="0.7" />
+          <span class="label-row">Vel. Inicial <strong id="valSpeedMin">0.6x</strong></span>
+          <input type="range" id="speedMin" min="0.4" max="1.5" step="0.1" value="0.6" />
         </label>
         <label>
-          <span class="label-row">Vel. Máx. <strong id="valSpeedMax">1.8x</strong></span>
-          <input type="range" id="speedMax" min="1.0" max="3.0" step="0.1" value="1.8" />
+          <span class="label-row">Vel. Máx. <strong id="valSpeedMax">1.9x</strong></span>
+          <input type="range" id="speedMax" min="1.0" max="3.0" step="0.1" value="1.9" />
         </label>
       </div>
       <div class="grid-2">
@@ -397,15 +397,15 @@ document.addEventListener('DOMContentLoaded', () => {
     mode: 'battle',
     paletteKey: 'creamGold',
     ballCount: 4,
-    initLines: 10,
-    maxLines: 20,
+    initLines: 12,
+    maxLines: 25,
     scaleKey: 'pentatonic',
-    speedMin: 0.7,
-    speedMax: 1.8,
+    speedMin: 0.6,
+    speedMax: 1.9,
     durMin: 30,
     durMax: 50,
     watermark: true,
-    targetDuration: 40,
+    targetDuration: 42,
     elapsed: 0,
     finished: false,
     winner: null,
@@ -504,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pal = PALETTES[state.paletteKey] || PALETTES.creamGold;
     const dur = state.durMin + Math.floor(rng() * (state.durMax - state.durMin + 1));
     const balls = [];
-    const baseSpeed = 250;
+    const baseSpeed = 240;
 
     for (let i = 0; i < state.ballCount; i++) {
       const a = (i / state.ballCount) * Math.PI * 2 + rng() * 0.4;
@@ -567,9 +567,10 @@ document.addEventListener('DOMContentLoaded', () => {
     state.popups.push({ x, y, text, color, life: 0.65 });
   }
 
+  // Quadratic ease-in speed curve: calmer start, intense finish
   function getSpeedMult(elapsed, targetDur) {
     const p = Math.min(1, elapsed / Math.max(1, targetDur));
-    return state.speedMin + (state.speedMax - state.speedMin) * p;
+    return state.speedMin + (state.speedMax - state.speedMin) * (p * p);
   }
 
   function stepSim(sim, dt, visual) {
@@ -578,7 +579,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const mult = getSpeedMult(sim.elapsed, sim.targetDuration);
     const subSteps = mult > 1.3 ? 3 : 2;
     const stepDt = (dt * mult) / subSteps;
-    const canEliminate = sim.elapsed >= state.durMin;
 
     for (let s = 0; s < subSteps; s++) {
       if (sim.finished) break;
@@ -638,7 +638,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      // Line cutting (battle mode) with minimum duration protection
+      // Line cutting (100% real physics - no artificial death lock)
       if (state.mode === 'battle') {
         for (const attacker of sim.balls) {
           if (!attacker.alive) continue;
@@ -647,8 +647,6 @@ document.addEventListener('DOMContentLoaded', () => {
             for (let li = victim.lines.length - 1; li >= 0; li--) {
               const line = victim.lines[li];
               if (sim.elapsed - line.bornAt < 0.22) continue;
-              // Protect last line until durMin is reached
-              if (!canEliminate && victim.lines.length <= 1) continue;
 
               const ax = CX + Math.cos(line.angle) * R;
               const ay = CY + Math.sin(line.angle) * R;
@@ -661,7 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   spawnPopup(res.cx, res.cy - 10, '-1', victim.color);
                   playNote('cut', attacker.id);
                 }
-                if (victim.lines.length === 0 && canEliminate) {
+                if (victim.lines.length === 0) {
                   victim.alive = false;
                   if (visual) {
                     spawnSparks(victim.x, victim.y, victim.color, 22);
@@ -676,7 +674,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const alive = sim.balls.filter(b => b.alive);
-    if ((canEliminate && state.mode === 'battle' && alive.length <= 1) || sim.elapsed >= sim.targetDuration) {
+    if ((state.mode === 'battle' && alive.length <= 1) || sim.elapsed >= sim.targetDuration) {
       sim.finished = true;
       const pool = alive.length > 0 ? alive : sim.balls;
       pool.sort((a, b) => (b.lines.length - a.lines.length) || (b.cuts - a.cuts));
@@ -719,7 +717,7 @@ document.addEventListener('DOMContentLoaded', () => {
     filterToken++;
     const myToken = filterToken;
     let attempts = 0;
-    const maxAttempts = 25;
+    const maxAttempts = 60;
     let bestSeed = startSeed;
     let bestDur = -1;
 
