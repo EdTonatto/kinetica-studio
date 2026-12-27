@@ -12,7 +12,7 @@ Estúdio web estático para simulações procedurais determinísticas e vídeos 
 
 ## Mega Ring
 - Um competidor, de 100 a 10.000 anéis em grupos com aberturas rotativas alinhadas, velocidades e direções derivadas da seed. O motor verifica de forma contínua as paredes atravessadas em cada tick e remove somente as que foram realmente cruzadas pela abertura.
-- Câmera dinâmica, contador central, timer opcional, rastro e partículas, quatro paletas de anéis. A renderização usa nível de detalhe (até 190 arcos por quadro), sem simular todos os anéis a cada tick. As cores de fundo e interior continuam seguindo o tema geral.
+- Câmera dinâmica, contador central, timer opcional, rastro e partículas, quatro paletas de anéis. A renderização usa nível de detalhe (até 190 arcos por quadro), sem simular todos os anéis a cada tick. A arena não tem preenchimento ou recorte circular: os anéis estendem-se até as bordas do vídeo vertical, usando o fundo do tema geral.
 - O Real Music em modo Automático reage às escapadas, e o filtro abre durante as sequências de anéis destruídos. O final libera o áudio sem o visualizador musical, reservado para uma etapa posterior. Seed portátil inclui quantidade, paleta e timer; o gerador de capas usa o motor real.
 
 ## Arquitetura

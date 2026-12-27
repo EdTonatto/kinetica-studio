@@ -44,8 +44,8 @@ function step(s,keep){
  const target=Math.max(160,b.r*1.50);s.cameraRadius=Math.max(b.r*1.18,s.cameraRadius+(target-s.cameraRadius)*.065);
  if(b.stage===s.total){finish(s,b,keep)}
 }
-function visibleIndices(s,max=200){
- const start=s.balls[0].stage,end=Math.min(s.total,Math.ceil(s.cameraRadius-FIRST)+1),out=[];
+function visibleIndices(s,max=200,viewRadius=s.cameraRadius){
+ const start=s.balls[0].stage,end=Math.min(s.total,Math.floor(viewRadius-FIRST)+1),out=[];
  if(start>=end)return out;
  const exact=Math.min(end,start+12);for(let i=start;i<exact;i++)out.push(i);
  const stride=Math.max(1,Math.ceil((end-exact)/Math.max(1,max-out.length)));

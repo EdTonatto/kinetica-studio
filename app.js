@@ -24,7 +24,7 @@ function render(g,szWidth,szHeight,state,t,result,language,arenaOnly=false){
  const bg=g.createLinearGradient(0,0,w,h);if(backgroundColor==='#08111b'){bg.addColorStop(0,'#101b2a');bg.addColorStop(.48,'#08111b');bg.addColorStop(1,'#101722')}else{bg.addColorStop(0,mixHex(backgroundColor,'#ffffff',.06));bg.addColorStop(.48,backgroundColor);bg.addColorStop(1,mixHex(backgroundColor,'#000000',.12))}g.fillStyle=bg;g.fillRect(0,0,w,h);
  // restrained, original studio graphic: square grid and orbital quarter marks
  g.save();g.strokeStyle=lightBg?'#172a3b0c':'#8ba9c80a';g.lineWidth=1;g.beginPath();for(let i=0;i<w;i+=48){g.moveTo(i,0);g.lineTo(i,h)}for(let i=0;i<h;i+=48){g.moveTo(0,i);g.lineTo(w,i)}g.stroke();g.restore();
- if(state.config.mode==='mega'){g.save();g.translate(cx,cy);g.fillStyle=arenaFill;g.beginPath();g.arc(0,0,ar,0,Math.PI*2);g.fill();window.KineticaRender.drawMega(g,state,ar,arenaBorder,T.luminance(arenaFill)>145?'#172b3d':'#eef7fc',arenaOnly,Math.max(0,K.INTRO+result.battleTime-t));g.restore();return}
+ if(state.config.mode==='mega'){g.save();g.translate(cx,cy);window.KineticaRender.drawMega(g,state,{halfWidth:cx,top:cy,bottom:h-cy},arenaBorder,ink,arenaOnly,Math.max(0,K.INTRO+result.battleTime-t));g.restore();return}
  const halo=g.createRadialGradient(cx,cy,ar*.78,cx,cy,ar*1.17);halo.addColorStop(0,'#0d243500');halo.addColorStop(.54,arenaBorder+'24');halo.addColorStop(1,arenaBorder+'00');g.fillStyle=halo;g.fillRect(cx-ar*1.2,cy-ar*1.2,ar*2.4,ar*2.4);
  g.save();g.translate(cx,cy);
  shape(0,0,ar);g.fillStyle=arenaFill;g.fill();
