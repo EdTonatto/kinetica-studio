@@ -1,36 +1,56 @@
 # Kinetica Studio
-Estúdio web buildless para vídeos verticais de simulações determinísticas.
+Estúdio web estático para simulações procedurais determinísticas e vídeos verticais. Abra [GitHub Pages](https://edtonatto.github.io/kinetica-studio/) ou rode `python -m http.server 8000` na raiz e abra localhost:8000. Sem servidor de processamento, API ou upload obrigatório.
 
-## Executar localmente
-Sirva o diretório que contém `index.html` com um servidor HTTP estático: no repositório GitHub, use `python -m http.server 8000`; no checkout do Site, use `python -m http.server 8000 --directory dist`. Abra localhost:8000. O simulador funciona localmente, sem dependências de rede.
+## Arquitetura
+- `engine.js`: Thread Arena original preservada, física a 60 Hz, fios cortados ao contato, +3 fios ao bater na parede e eliminação com zero fios.
+- `modes/common.js`: relógio, PRNG por seed, estado-base e eventos de cada simulação.
+- `modes/{territory,ring,race,poly}.js`: motores independentes, com contrato de criação, passo, placar e metadados.
+- `simulations.js`: registro e adaptador comum para criação, passo, avaliação, clone e busca temporal.
+- `simulation-render.js`: desenho específico dos novos modos. `app.js`: composição visual, controles, reprodução, biblioteca e orquestração de exportação compartilhados.
+- `audio.js`: timeline derivada da física e síntese de efeitos ASMR; `music.js`: música generativa original baseada nos mesmos eventos.
+- `video-export.js`, `mp4-audio.js`, `diagnostics.js`: codificação, mux, recuperação e verificações.
 
-## Motor
-- Física de passo fixo a 60 Hz em engine.js; Canvas 2D em app.js.
-- Cada esfera tem fios presos à circunferência, corte por toque inimigo e três novos fios a cada reflexão na parede. Eliminação ocorre somente quando os fios chegam a zero.
-- Uma seed e sua configuração determinam todos os movimentos. O código copiado contém ambos.
-- Busca até 450 candidatos, aceita somente os que terminam com um vencedor entre 30 e 90 s (incluindo 1 s inicial e 2,5 s finais).
-- Exportação quadro a quadro via WebCodecs quando disponível, em 9:16, 720p/1080p, 30/60 fps fixos. O modo Automático prioriza H.264/AAC em MP4 e depois VP9/Opus em WebM. A opção MP4 prioriza o formato, mesmo que precise usar MediaRecorder em tempo real; o FPS efetivo dessa alternativa depende da máquina. Mantenha a aba aberta. Áudio opcional com efeitos originais sincronizados a cada corte, batida na parede e eliminação. Cada categoria possui cinco timbres, modo aleatório, volume próprio e opção Desativado. Volume geral ajustável. Cortes simultâneos são normalizados para evitar saturação. O MP4 com áudio depende do suporte do navegador; WebM/Opus como alternativa.
-- Biblioteca de seeds local ao navegador.
+| Simulação | Mecânica | Placar |
+|---|---|---|
+| Thread Arena | Cortar os fios rivais e criar três fios ao bater na borda | Fios restantes |
+| Territory Wars | Pintar células e roubar territórios; maior domínio ao final | Percentual do território |
+| Ring Escape | Encontrar aberturas em anéis giratórios até escapar | Anéis atravessados |
+| Marble Race | Corrida procedural com obstáculos que desaceleram as esferas | Percentual do percurso |
+| Polyrhythm | Órbitas com períodos distintos e pulsos em quatro pontos | Pulsos por esfera; sem vencedor |
 
-## Visual do vídeo
-- Sem texto (padrão): arena, marca d’água fixa @oddly.seeded no centro e placar de esferas/fios restantes sem palavras.
-- English: título e resultado em inglês, com o mesmo placar e marca d’água. Nenhum dos modos exibe cronômetro, tempo restante ou progresso.
-- Borda e interior da arena personalizáveis por seletor de cor. Configurações de visual e som são salvas no navegador.
-- Interface do Studio em português.
+A busca testa até 450 candidatos, retorna até cinco seeds efetivamente concluídas e com duração de 30 a 90 s (incluindo 1 s de introdução e 2,5 s finais). Seeds copiadas incluem configurações e, nos novos modos, um sexto campo com o identificador do motor. Seeds antigas de cinco campos continuam executando Thread Arena; a biblioteca existente é preservada. Polyrhythm não é competição. O motor nunca muda a física para forçar um vencedor ou uma música.
+
+## Visual e áudio
+Arena personalizável, marca d’água fixa @oddly.seeded, placar de esferas e números mesmo sem texto; English opcional. Nenhum cronômetro no vídeo. ASMR independente por categoria (cortes/conquistas/pulsos, impactos/acentos, eliminações/vitória); cinco timbres, volume, aleatório e desativação. Kinetic Music: cinco estilos originais, BPM, sincronização exata ou ajuste ao pulso de até 55 ms, acompanhamento, seed musical independente e importação local de samples de até 25 MB (primeiros 2 s; não persistem após recarregar). Prévia e exportação usam a mesma síntese.
+
+## Exportação
+9:16, 720×1280 ou 1080×1920, 30/60 FPS. O modo explícito MP4 H.264/AAC exige os codecs de fato no arquivo, com trilha decodificada não silenciosa quando áudio habilitado e diferença de duração máxima de 350 ms. Automático permite WebM VP9/Opus e outros MP4 compatíveis com o navegador; WebM é alternativa explícita. WebCodecs tenta quadro a quadro com teste real dos codificadores, depois MediaRecorder em tempo real, com limites de espera e uma única segunda tentativa. 100% apenas após entrega; em iOS, download iniciado por toque e compartilhamento quando disponível.
+Se MP4 perder áudio, tenta AAC via WebCodecs e gravação AAC de reserva, remux sem reencodar vídeo. Se não passar, fornece o vídeo original e WAV sincronizado quando possível. Nunca rotula codec alternativo como H.264/AAC. WebM verifica amostras de áudio e, quando Web Audio consegue decodificar, verifica o sinal; se não decodificável, informa apenas presença de faixa. Mantenha a aba visível. 720p/30 recomendado em celulares.
+
+### Diagnóstico por dispositivo
+Clique **Diagnóstico de exportação**: gera um clipe de 2 s com pulsos reais, testa WebCodecs e MediaRecorder, lê as faixas MP4, verifica H.264/AAC, duração e decodifica o áudio, informando pico e diferença A/V. O teste é executado no navegador real que você estiver usando. Um resultado negativo não implica que todos os navegadores daquele sistema falhem. Ele não garante desempenho em 1080p/60.
+Em seguida, faça exportação de uma seed completa, confirme que toca no player nativo e que o áudio acompanha eventos visuais. Teste Safari no iPhone/iPad, Chrome no Android, Chrome/Edge no Windows e Safari/Chrome no macOS. Playwright iPhone/Pixel não equivale a um dispositivo físico.
 
 ## Testes
-Execute `node tests/engine-audio.test.cjs` para verificar a simulação determinística e a síntese dos efeitos de corte.
+```sh
+for f in tests/*.test.cjs; do node "$f" || exit 1; done
+```
+FFmpeg/ffprobe necessários para media-integration; mp4-audio também verifica entradas fragmentadas e planas. Testes incluem regressão de Thread Arena, 20 seeds por motor, determinismo, invariantes, síntese ASMR/Kinetic Music, timeouts, recuperação, duração, decodificação e janelas de eventos.
 
-Versão anterior do GitHub preservada em `legacy/index.html`.
+O workflow Kinetica checks roda testes unitários/ mídia em Linux e testes de navegador em VMs Windows, macOS e Linux, além de perfis móveis emulados. Não são dispositivos físicos.
 
-## Kinetic Music
-No painel Áudio da batalha, alterne entre ASMR e Kinetic Music. O segundo modo gera música original localmente com cinco estilos (lo-fi, techno, ambient, chiptune, percussivo), BPM ajustável, sincronização exata ou aproximação de até 55 ms ao pulso (cortes simultâneos formam pequenos rolls), batida de acompanhamento opcional e seed musical independente. Cada corte aciona uma nota/ataque; os impactos acionam a percussão, as eliminações disparam uma resolução curta, e a atividade sonora diminui com a batalha. A física não é alterada. Volume 0 silencia a categoria. Importe seus próprios samples de até 25 MB e use os primeiros 2 segundos, decodificados e normalizados localmente; os arquivos não são enviados nem persistidos após recarregar. Os demais ajustes são salvos localmente. Prévia e exportação usam a mesma função de síntese. Não há músicas comerciais embutidas nem necessidade de API.
-Teste adicional: `node tests/music.test.cjs`.
+Teste de navegador automatizado independente:
+```sh
+npm install --no-save playwright
+npx playwright install chromium webkit
+node tests/browser.cjs
+```
+Variáveis opcionais: KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFILE=ios-emulated ou android-emulated. Testa os modos, diagnóstico real, exportação completa, codecs, resolução, decodificação, duração e janelas de áudio. Registra fallback se não houver H.264/AAC; não declara compatibilidade nativa nesse caso.
 
-### Exportação e compatibilidade
-A versão atual testa os codificadores com oito quadros antes de iniciar, limita filas e esperas de finalização e não exibe 100% até gerar o arquivo. No modo compatível, o gravador solicita os dados finais, encerra as trilhas caso a finalização demore e encerra com erro explícito se o navegador não produzir um arquivo utilizável (sem espera infinita). No iPhone/iPad, MP4 é priorizado quando disponível e a tela de vídeo pronto oferece download iniciado por toque e compartilhamento quando suportado. Se o codificador principal falhar durante a renderização, a interface indica explicitamente a segunda tentativa. Recomenda-se começar em 720p/30 fps no celular; 1080p/60 fps depende do aparelho. Teste de regressão: `node tests/export.test.cjs`.
+### Resultado antes da publicação
+- Thread Arena original: seed K-152 manteve 69,2667 s e 661 cortes. Novos modos: 20/20 seeds válidas em cada modo no conjunto K-0…K-19 (configuração padrão); Thread: 6/20 válidas por seleção natural.
+- Chrome de nuvem Linux: todos os cinco modos abriram; Ring Escape K-0 exportou 720×1280/30, duração 38,983 s, VP9/Opus, pico -9,4 dBFS, 28/28 janelas de cortes sonoros e decodificação sem erros. H.264/AAC nativo não confirmado pelo diagnóstico.
+- FFmpeg + mux MP4 do aplicativo: Ring Escape K-0, áudio real da simulação, vídeo de teste H.264 360×640; AAC decodificado, pico -5,6 dBFS, diferença de duração 38 ms, 28/28 janelas sonoras. Não é teste de encoder nativo de navegador.
+- iOS, Android, Windows e macOS físicos não estavam disponíveis para validação. Não se declara teste nativo nessas plataformas; o diagnóstico e o script permitem testar onde houver acesso.
 
-### Verificação de áudio
-Quando o áudio está habilitado, o exportador confere se o arquivo contém amostras de áudio. No MP4, também confere a duração e, quando o navegador permite decodificar a faixa, se ela não está silenciosa. Se o gravador omitir o áudio, tenta codificar a trilha original em AAC via WebCodecs ou usar a gravação AAC de reserva e combina as faixas sem recodificar o vídeo. Se ambos falharem, apresenta um erro explícito e oferece vídeo e WAV separados, não um MP4 silencioso anunciado como sucesso. O estado desativado continua permitindo vídeos sem áudio. `node tests/mp4-audio.test.cjs` testa MP4 plano e fragmentado e verifica a existência de áudio no WebM (FFmpeg opcional).
-
-MP4 prioriza H.264/AAC; se o gravador fornecer outro codec de áudio, tenta converter para AAC antes da entrega. No iPhone/iPad, não anuncia sucesso com áudio MP4 não-AAC; em outros aparelhos, informa quando a alternativa com áudio verificado pode ter compatibilidade limitada.
+Versão anterior preservada em `legacy/index.html`.

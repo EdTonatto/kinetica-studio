@@ -14,3 +14,14 @@ const E=require(root+'video-export.js');
  assert.equal(await E.chooseProfile(720,1280,30,true,'mp4',async()=>{throw Error('no codec')}),null);
  console.log('Export regression tests passed: timeouts, recorder cleanup, real-codec probe fallback.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+
+// The actual codec and track lengths matter, not the recorder MIME string.
+const D=require(root+'diagnostics.js'),track=(type,codec,scale,duration)=>({type,codec,scale,width:720,height:1280,samples:[{duration}]});
+const v=track('vide','avc1',90000,2700000),a=track('soun','mp4a',48000,1440000);
+assert.equal(D.inspect([v,a],{duration:30,width:720,height:1280,strict:true}).compatible,true);
+assert.throws(()=>D.inspect([v],{duration:30,strict:true}),/Áudio ausente/);
+assert.throws(()=>D.inspect([v,{...a,codec:'Opus'}],{duration:30,strict:true}),/H.264/);
+assert.throws(()=>D.inspect([v,track('soun','mp4a',48000,960000)],{duration:30}),/sincronismo/);
+assert.equal(D.signal(new Float32Array(4800)).audible,false);
+assert.ok(D.signal(D.testPCM()).audible);

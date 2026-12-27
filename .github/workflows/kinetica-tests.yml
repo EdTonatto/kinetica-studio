@@ -1,0 +1,55 @@
+name: Kinetica checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulation-and-media:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: for f in tests/*.test.cjs; do node "$f" || exit 1; done
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            profile: desktop
+          - os: windows-latest
+            profile: desktop
+          - os: macos-latest
+            profile: desktop
+          - os: ubuntu-latest
+            profile: android-emulated
+          - os: macos-latest
+            profile: ios-emulated
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      KINETICA_PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - if: runner.os == 'macOS'
+        run: brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+      - run: npm install --no-save playwright
+      - if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - if: runner.os == 'Windows'
+        run: npx playwright install chromium
+      - if: runner.os == 'macOS'
+        run: npx playwright install chromium webkit
+      - run: node tests/browser.cjs

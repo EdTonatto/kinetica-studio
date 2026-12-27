@@ -9,20 +9,20 @@
 </header>
 <main class="workspace">
  <aside class="panel controls">
-  <div class="panel-title"><div><h1>Thread Arena</h1><p>Configure a batalha</p></div></div>
+  <div class="panel-title"><div><h1 id="modeTitle">Thread Arena</h1><p>Configure a simulação</p></div></div>
   <div class="section">
-   <h2>Composição</h2>
+   <label class="stacked-label" for="simulationMode">Simulação</label><select id="simulationMode"><option value="thread">Thread Arena</option><option value="territory">Territory Wars</option><option value="ring">Ring Escape</option><option value="race">Marble Race</option><option value="poly">Polyrhythm</option></select><h2>Composição</h2>
    <div class="field"><label for="count">Competidores</label><output id="countValue">6</output><input id="count" type="range" min="2" max="8" value="6"></div>
    <div class="palette" id="palette"></div>
    <div class="field"><label for="threads">Fios iniciais por esfera</label><output id="threadValue">96</output><input id="threads" type="range" min="24" max="180" step="6" value="96"></div>
    <div class="field"><label for="speed">Velocidade</label><output id="speedValue">1.0×</output><input id="speed" type="range" min="0.16" max="0.60" step="0.01" value=".33"></div>
    <div class="field"><label for="spread">Abertura do leque</label><output id="spreadValue">7°</output><input id="spread" type="range" min=".04" max=".25" step=".01" value=".12"></div>
-   <div class="info-line"><span>Regras</span><b>+3 fios por impacto</b></div>
+   <div class="info-line"><span>Regras</span><b id="modeRule">+3 fios por impacto</b></div>
   </div>
   <div class="section">
    <h2>Duração do vídeo</h2>
    <div class="range-pair"><label>Mínimo <select id="minTime"><option value="30">30 s</option><option value="40">40 s</option><option value="50">50 s</option><option value="60">60 s</option><option value="70">70 s</option></select></label><label>Máximo <select id="maxTime"><option value="45">45 s</option><option value="60">60 s</option><option value="75">75 s</option><option value="90" selected>90 s</option></select></label></div>
-   <p class="hint">Só aceita seeds com um vencedor e duração final na faixa escolhida.</p>
+   <p class="hint">Só aceita simulações concluídas na faixa escolhida.</p>
   </div>
   <div class="section seed-section">
    <h2>Seed</h2>
@@ -53,7 +53,7 @@
   </div>
  </aside>
  <section class="stage">
-  <div class="stage-head"><div class="title-group"><div class="live-indicator"><i></i><span id="previewState">PRÉVIA</span></div><h2>Batalha cinética</h2></div><div class="stage-tools"><span class="ratio">9:16</span><button class="button icon" id="fullscreen" aria-label="Tela cheia" title="Tela cheia">⛶</button></div></div>
+  <div class="stage-head"><div class="title-group"><div class="live-indicator"><i></i><span id="previewState">PRÉVIA</span></div><h2 id="stageTitle">Thread Arena</h2></div><div class="stage-tools"><span class="ratio">9:16</span><button class="button icon" id="fullscreen" aria-label="Tela cheia" title="Tela cheia">⛶</button></div></div>
   <div class="stage-space" id="stageSpace"><div class="canvas-frame"><canvas id="preview" width="720" height="1280" aria-label="Prévia da batalha cinética"></canvas><div class="center-play" id="centerPlay"><button aria-label="Reproduzir batalha" id="bigPlay">▶</button></div></div></div>
   <div class="timeline">
    <div class="transport"><button id="reset" class="button icon" title="Voltar ao início" aria-label="Voltar ao início">↶</button><button id="play" class="button play" aria-label="Reproduzir">▶</button><span class="time" id="currentTime">00:00.0</span><span class="dim">/</span><span class="time dim" id="totalTime">00:69.3</span><span class="fill"></span><select id="playbackRate" aria-label="Velocidade de reprodução"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="4">4×</option></select></div>
@@ -64,14 +64,15 @@
   <div class="panel-title"><div><h2>Partida</h2><p id="activeSeedLabel">Seed K-152</p></div><button class="button icon" id="copySeed" aria-label="Copiar seed" title="Copiar seed e configuração">▣</button></div>
   <div class="match-summary"><div class="stat"><span>Duração</span><strong id="durationStat">69.3<small>s</small></strong></div><div class="stat"><span>Sobreviventes</span><strong id="survivorStat">6<small>/ 6</small></strong></div></div>
   <div class="winner-box"><span class="winner-dot" id="winnerDot"></span><div><span>Resultado previsto</span><b id="winnerName">Flux</b></div><span class="check-tag">Válida</span></div>
-  <div class="section scoreboard"><div class="heading-row"><h2>Competidores</h2><small>Fios</small></div><div id="scoreboard"></div></div>
+  <div class="section scoreboard"><div class="heading-row"><h2>Competidores</h2><small id="scoreMetric">Fios</small></div><div id="scoreboard"></div></div>
   <div class="section seeds-list"><div class="heading-row"><h2>Seeds encontradas</h2><span class="count-tag" id="resultCount">1</span></div><div id="seedResults"></div><button class="button secondary wide" id="saveSeed">☆ Salvar seed atual</button></div>
   <div class="section export-settings"><h2>Exportação</h2><div class="range-pair"><label>Resolução<select id="resolution"><option value="720">720 × 1280</option><option value="1080" selected>1080 × 1920</option></select></label><label>FPS<select id="fps"><option value="30" selected>30</option><option value="60">60</option></select></label></div>
-   <label class="stacked-label export-format-label" for="exportMode">Formato de exportação</label><select id="exportMode"><option value="auto" selected>Automático · FPS fixos</option><option value="mp4">MP4 · prioridade</option><option value="webm">WebM · FPS fixos</option></select><button class="button primary wide" id="exportBottom">⬇ Renderizar e baixar</button><p class="hint" id="exportHint">Exportação local, sem interface, com efeitos sonoros.</p></div>
+   <label class="stacked-label export-format-label" for="exportMode">Formato de exportação</label><select id="exportMode"><option value="auto" selected>Automático · MP4 quando disponível</option><option value="mp4">MP4 · H.264 / AAC</option><option value="webm">WebM · FPS fixos</option></select><button class="button primary wide" id="exportBottom">⬇ Renderizar e baixar</button><button class="button secondary wide" id="diagnose">Diagnóstico de exportação</button><p class="hint" id="diagnosticResult" role="status"></p><p class="hint" id="exportHint">Exportação local, sem interface, com efeitos sonoros.</p></div>
  </aside>
 </main>
 <dialog id="libraryDialog"><div class="modal-head"><div><h2>Seeds salvas</h2><p>Partidas reproduzíveis neste navegador</p></div><button class="button icon" id="closeLibrary">×</button></div><div id="libraryList" class="library-list"></div></dialog>
-<dialog id="exportDialog"><div class="modal-head"><div><h2 id="exportTitle">Renderizando vídeo</h2><p id="exportDetail">9:16 • 1080p • 30 fps</p></div></div><div class="export-visual"><div class="big-orbit" id="exportOrbit"><i></i><i></i><i></i></div><strong id="exportPercent">0%</strong></div><div class="progress-track export-track"><i id="exportBar"></i></div><p id="exportStatus">Mantenha esta aba aberta enquanto o vídeo é gravado.</p><div id="exportReady" hidden><a id="downloadVideo" class="button primary wide" download>Baixar vídeo</a><button id="shareVideo" class="button secondary wide" hidden>Compartilhar / Salvar em Arquivos</button></div><a id="downloadSilentFallback" class="button secondary wide" hidden download>Baixar vídeo sem áudio (reserva)</a><a id="downloadAudioFallback" class="button secondary wide" hidden download>Baixar trilha de áudio WAV</a><button id="cancelExport" class="button secondary wide">Cancelar renderização</button></dialog>
+<dialog id="exportDialog"><div class="modal-head"><div><h2 id="exportTitle">Renderizando vídeo</h2><p id="exportDetail">9:16 • 1080p • 30 fps</p></div></div><div class="export-visual"><div class="big-orbit" id="exportOrbit"><i></i><i></i><i></i></div><strong id="exportPercent">0%</strong></div><div class="progress-track export-track"><i id="exportBar"></i></div><p id="exportStatus">Mantenha esta aba aberta enquanto o vídeo é gravado.</p><div id="exportReady" hidden><a id="downloadVideo" class="button primary wide" download>Baixar vídeo</a><button id="shareVideo" class="button secondary wide" hidden>Compartilhar / Salvar em Arquivos</button></div><a id="downloadSilentFallback" class="button secondary wide" hidden download>Baixar vídeo original (reserva)</a><a id="downloadAudioFallback" class="button secondary wide" hidden download>Baixar trilha de áudio WAV</a><button id="cancelExport" class="button secondary wide">Cancelar renderização</button></dialog>
 <div id="toast" role="status"></div>
-<script src="engine.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="video-export.js"></script><script src="mp4-audio.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="modes/common.js"></script><script src="modes/territory.js"></script><script src="modes/ring.js"></script><script src="modes/race.js"></script><script src="modes/poly.js"></script><script src="simulations.js"></script><script src="simulation-render.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="video-export.js"></script><script src="mp4-audio.js"></script><script src="diagnostics.js"></script><script src="app.js"></script>
 </body></html>
+
