@@ -13,8 +13,8 @@ Estúdio web estático para simulações procedurais determinísticas e vídeos 
 | Simulação | Mecânica | Placar |
 |---|---|---|
 | Thread Arena | Cortar os fios rivais e criar três fios ao bater na borda | Fios restantes |
-| Territory Wars | Pintar células e roubar territórios; maior domínio ao final | Percentual do território |
-| Ring Escape | Encontrar aberturas em anéis giratórios até escapar | Anéis atravessados |
+| Territory Wars | Arena quadrada, colisões entre esferas e conquista de células; a cor mais fraca perde território gradualmente até sobrar uma | Percentual do território |
+| Ring Escape | Anéis giratórios sólidos; colisões radiais, aberturas com folga para o raio da esfera e destaque do próximo anel | Anéis atravessados |
 | Marble Race | Corrida procedural com obstáculos que desaceleram as esferas | Percentual do percurso |
 | Polyrhythm | Órbitas com períodos distintos e pulsos em quatro pontos | Pulsos por esfera; sem vencedor |
 
@@ -47,10 +47,16 @@ node tests/browser.cjs
 ```
 Variáveis opcionais: KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFILE=ios-emulated ou android-emulated. Testa os modos, diagnóstico real, exportação completa, codecs, resolução, decodificação, duração e janelas de áudio. Registra fallback se não houver H.264/AAC; não declara compatibilidade nativa nesse caso.
 
-### Resultado antes da publicação
+### Histórico de validação da versão modular (antes da revisão de física)
 - Thread Arena original: seed K-152 manteve 69,2667 s e 661 cortes. Novos modos: 20/20 seeds válidas em cada modo no conjunto K-0…K-19 (configuração padrão); Thread: 6/20 válidas por seleção natural.
 - Chrome de nuvem Linux: todos os cinco modos abriram; Ring Escape K-0 exportou 720×1280/30, duração 38,983 s, VP9/Opus, pico -9,4 dBFS, 28/28 janelas de cortes sonoros e decodificação sem erros. H.264/AAC nativo não confirmado pelo diagnóstico.
 - FFmpeg + mux MP4 do aplicativo: Ring Escape K-0, áudio real da simulação, vídeo de teste H.264 360×640; AAC decodificado, pico -5,6 dBFS, diferença de duração 38 ms, 28/28 janelas sonoras. Não é teste de encoder nativo de navegador.
 - iOS, Android, Windows e macOS físicos não estavam disponíveis para validação. Não se declara teste nativo nessas plataformas; o diagnóstico e o script permitem testar onde houver acesso.
 
+### Revisão da física
+- Territory Wars: todas as células começam com dono; colisões elásticas de esferas e paredes quadradas; desempate determinístico. Em rodadas de pressão, a cor com menos território perde suas células aos poucos por 2,4 s. A esfera só desaparece ao chegar a zero; a última cor ocupa toda a arena. Não há cronômetro no vídeo.
+- Ring Escape: colisões por raio, reflexão radial com três subpassos a 60 Hz, folga da esfera e da linha, passagem concluída só quando toda a esfera atravessa. É possível retornar por uma abertura. Destaque colorido indica a próxima parede.
+- `tests/arena-physics.test.cjs` cobre 36 partidas por modo, colisões, limites, propriedade das células, eliminação, e distância a arcos sólidos. Seeds dos dois modos podem produzir resultados diferentes das versões anteriores; Thread Arena, Marble Race e Polyrhythm permanecem intactos.
+
 Versão anterior preservada em `legacy/index.html`.
+
