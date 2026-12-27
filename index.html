@@ -12,6 +12,7 @@
   <div class="panel-title"><div><h1 id="modeTitle">Thread Arena</h1><p>Configure a simulação</p></div></div>
   <div class="section">
    <label class="stacked-label" for="simulationMode">Simulação</label><select id="simulationMode"><option value="thread">Thread Arena</option><option value="territory">Territory Wars</option><option value="ring">Ring Escape</option><option value="race">Marble Race</option><option value="tiles">Falling Tiles</option></select><h2>Composição</h2>
+   <div id="tilesArenaConfig" hidden><label class="stacked-label" for="tilesArenaShape">Formato da arena</label><select id="tilesArenaShape"><option value="circle">Circular</option><option value="hexagonal">Hexagonal</option></select></div>
    <div class="field"><label for="count">Competidores</label><output id="countValue">6</output><input id="count" type="range" min="2" max="8" value="6"></div>
    <div class="palette" id="palette"></div>
    <div class="field"><label for="threads">Fios iniciais por esfera</label><output id="threadValue">96</output><input id="threads" type="range" min="24" max="180" step="6" value="96"></div>

@@ -1,5 +1,9 @@
 (function(root,factory){const v=factory(typeof module==='object'?require('./common.js'):root.KineticaCommon);if(typeof module==='object')module.exports=v;else root.KineticaTiles=v})(globalThis,function({K,base,cut,wall,finish,clamp}){
-const id='tiles',R=K.BALL_R,EDGE=1-R,SQ=Math.sqrt(3);
+const id='tiles',R=K.BALL_R,EDGE=1-R,SQ=Math.sqrt(3),HEX_APOTHEM=SQ/2;
+const normals=Array.from({length:6},(_,i)=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]);
+const hexagonal=c=>c.arenaShape==='hexagonal';
+const hexDistance=(x,y)=>Math.max(...normals.map(([nx,ny])=>x*nx+y*ny));
+function arenaVertices(radius=1){return normals.map((_,i)=>[radius*Math.cos(Math.PI/6+i*Math.PI/3),radius*Math.sin(Math.PI/6+i*Math.PI/3)])}
 // Pointy-top axial hex coordinates. The cube rounding gives an exact tile under the center.
 function tileAt(s,x,y){
  const q=(SQ/3*x-y/3)/s.hexRadius,r=2*y/(3*s.hexRadius),z=-q-r;
@@ -14,7 +18,7 @@ function create(seed,c){
  const n=Math.ceil(2/s.hexRadius);
  for(let q=-n;q<=n;q++)for(let r=-n;r<=n;r++){
   const x=s.hexRadius*SQ*(q+r/2),y=1.5*s.hexRadius*r;
-  if(Math.hypot(x,y)>1+s.hexRadius)continue;
+  if(hexagonal(c)?hexDistance(x,y)>HEX_APOTHEM*(1+s.hexRadius)+1e-9:Math.hypot(x,y)>1+s.hexRadius)continue;
   s.tileIndex[q+','+r]=s.tiles.length;s.tiles.push({q,r,x,y,damage:0,wear:.013+rng()*.006,crackedAt:-1,brokenAt:-1,owner:-1});
  }
  for(const b of s.balls){
@@ -25,7 +29,19 @@ function create(seed,c){
  return s
 }
 function impact(s,b,keep){b.impactAt=s.time;if(s.tick-b.lastImpactTick>=5){b.lastImpactTick=s.tick;wall(s,b,keep)}}
-function bound(s,b,keep){const d=Math.hypot(b.x,b.y);if(d>EDGE){
+function bound(s,b,keep){
+ if(hexagonal(s.config)){
+  const limit=HEX_APOTHEM-R;
+  for(const [nx,ny] of normals){
+   const excess=b.x*nx+b.y*ny-limit;
+   if(excess<=0)continue;
+   b.x-=excess*nx;b.y-=excess*ny;
+   const v=b.vx*nx+b.vy*ny;
+   if(v>0){b.vx-=2*v*nx;b.vy-=2*v*ny;impact(s,b,keep)}
+  }
+  return
+ }
+ const d=Math.hypot(b.x,b.y);if(d>EDGE){
  const nx=b.x/d,ny=b.y/d,v=b.vx*nx+b.vy*ny;b.x=nx*EDGE;b.y=ny*EDGE;
  if(v>0){b.vx-=2*v*nx;b.vy-=2*v*ny;impact(s,b,keep)}
 }}
@@ -61,5 +77,5 @@ function step(s,keep){
  }
  const survivors=s.balls.filter(b=>b.alive);if(survivors.length<=1)finish(s,survivors[0],keep)
 }
-return {id,title:'Falling Tiles',metric:'Hexágonos rompidos',complexity:'Densidade de hexágonos',variation:'Fragilidade ao contato',rule:'Pise nos hexágonos, desvie dos buracos e seja a última esfera',goal:'Last sphere standing',create,step,tileAt,density,score:(s,b)=>b.score,label:(s,b)=>String(b.score),max:s=>Math.max(1,s.tiles.length)};
+return {id,title:'Falling Tiles',metric:'Hexágonos rompidos',complexity:'Densidade de hexágonos',variation:'Fragilidade ao contato',rule:'Pise nos hexágonos, desvie dos buracos e seja a última esfera',goal:'Last sphere standing',create,step,tileAt,density,arenaVertices,score:(s,b)=>b.score,label:(s,b)=>String(b.score),max:s=>Math.max(1,s.tiles.length)};
 });

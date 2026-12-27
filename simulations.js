@@ -3,7 +3,7 @@
 const thread={id:'thread',title:'Thread Arena',metric:'Fios',complexity:'Fios iniciais por esfera',variation:'Abertura do leque',rule:'+3 fios por impacto',goal:'Which color will win?',score:(s,b)=>b.threads.length,label:(s,b)=>String(b.threads.length),max:s=>s.config.threads};
 const registry=Object.fromEntries([thread,...modules].map(m=>[m.id,m]));
 const modeOf=c=>registry[c?.mode]?c.mode:'thread',moduleFor=c=>registry[modeOf(c)];
-function options(o={}){const c=K.options(o),mode=modeOf(o);return mode==='thread'?c:{...c,mode}}
+function options(o={}){const c=K.options(o),mode=modeOf(o);return mode==='thread'?c:mode==='tiles'&&o.arenaShape==='hexagonal'?{...c,mode,arenaShape:'hexagonal'}:{...c,mode}}
 function create(seed,o){const c=options(o),m=moduleFor(c);return m===thread?K.create(seed,c):m.create(seed,c)}
 function step(s,keep=false){const m=moduleFor(s.config);if(m===thread)return K.step(s,keep);if(s.done)return s;s.tick++;s.time=s.tick*K.DT;s.events.length=0;m.step(s,keep);return s}
 function evaluate(seed,o,max=K.MAX_VIDEO-K.INTRO-K.OUTRO){const c=options(o);if(modeOf(c)==='thread')return K.evaluate(seed,c,max);const s=create(seed,c);while(!s.done&&s.tick<Math.floor(max/K.DT))step(s);const duration=K.INTRO+s.time+K.OUTRO;return {seed:String(seed),config:c,duration,battleTime:s.time,winner:s.winner,valid:s.done&&(s.winner!==null||c.mode==='poly')&&duration>=K.MIN_VIDEO&&duration<=K.MAX_VIDEO,finished:s.done,eliminations:s.balls.filter(b=>!b.alive).map(b=>({id:b.id,time:b.eliminatedAt})).sort((a,b)=>a.time-b.time),cuts:s.totalCuts,hits:s.totalHits}}

@@ -70,5 +70,6 @@ Versão anterior preservada em `legacy/index.html`.
 
 
 ### Falling Tiles
+- Formato da arena: Circular (padrão, compatível com seeds antigas) ou Hexagonal, com seis paredes físicas e piso recortado pelo contorno. A seed portátil inclui o formato hexagonal.
 - Hexágonos em coordenadas axiais, desgaste progressivo iniciado exclusivamente por contato; repetição de contato acelera a quebra. A esfera perde suporte por 0,18 s antes da queda. Colisões entre esferas e borda, sem eliminações por timer ou vencedor forçado; empate ou duração fora da faixa são rejeitados na busca.
 - Contato e ruptura geram eventos de corte/rachadura, colisões usam impacto, quedas e vitória usam eliminação; ASMR e Kinetic Music existentes compartilham a timeline. Cores, marca-d’água e exportação usam a composição comum.
