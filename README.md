@@ -54,7 +54,7 @@ Variáveis opcionais: KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFI
 - iOS, Android, Windows e macOS físicos não estavam disponíveis para validação. Não se declara teste nativo nessas plataformas; o diagnóstico e o script permitem testar onde houver acesso.
 
 ### Revisão da física
-- Territory Wars: todas as células começam com dono; colisões elásticas de esferas e paredes quadradas; desempate determinístico. Em rodadas de pressão, a cor com menos território perde suas células aos poucos por 2,4 s. A esfera só desaparece ao chegar a zero; a última cor ocupa toda a arena. Não há cronômetro no vídeo.
+- Territory Wars: todas as células começam com dono; colisões elásticas de esferas e paredes quadradas; desempate determinístico. O calendário de eliminações é determinístico por seed: primeira entre 20 e 39 s do vídeo, intervalos de pelo menos 7 s e duelo final de pelo menos 15 s. Uma contagem regressiva de 5 s aparece antes de cada eliminação (não indica o tempo total do vídeo). A cor com menos território perde suas células aos poucos nos últimos 2,4 s; cada cor mantém ao menos uma célula até a rodada que a elimina. A última cor ocupa toda a arena.
 - Ring Escape: colisões por raio, reflexão radial com três subpassos a 60 Hz, folga da esfera e da linha, passagem concluída só quando toda a esfera atravessa. É possível retornar por uma abertura. Destaque colorido indica a próxima parede.
 - `tests/arena-physics.test.cjs` cobre 36 partidas por modo, colisões, limites, propriedade das células, eliminação, e distância a arcos sólidos. Seeds dos dois modos podem produzir resultados diferentes das versões anteriores; Thread Arena e Polyrhythm permanecem intactos nesta revisão.
 

@@ -51,6 +51,16 @@ function render(g,szWidth,szHeight,state,t,result,language){
  if(state.done&&state.winner!==null){
   const victory=Math.max(0,t-K.INTRO-result.battleTime),col=C[state.winner].color;g.save();g.strokeStyle=col;g.globalAlpha=.18+.15*Math.sin(victory*5);g.lineWidth=3;shape(cx,cy,ar+13+Math.sin(victory*4)*4);g.stroke();g.restore()
  }
+ // This countdown is local to Territory Wars: it never displays elapsed or remaining video time.
+ if(square){const warning=K.registry.territory.countdown(state);if(warning){
+  const x=cx,y=cy-ay-62,r=29,col=warning.id===null?arenaBorder:C[warning.id].color;
+  g.save();g.fillStyle='#101923';g.beginPath();g.arc(x,y,r+5,0,Math.PI*2);g.fill();
+  g.lineWidth=4;g.strokeStyle='#ffffff35';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();
+  g.lineCap='round';g.strokeStyle=col;g.beginPath();g.arc(x,y,r,-Math.PI/2,-Math.PI/2+2*Math.PI*warning.fraction);g.stroke();
+  g.font='800 29px system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(String(warning.seconds),x,y+1);
+  if(language==='en')drawText(g,'ELIMINATION',x,y-43,15,ink,750);
+  g.restore();
+ }}
  // Language-independent scoreboard: colored spheres and remaining thread counts.
  const boxY=cy+ay+(race?57:83), spacing=Math.min(89,632/state.balls.length),xx=w/2-(state.balls.length-1)*spacing/2;
  state.balls.forEach((p,i)=>{const c=C[p.id],x=xx+i*spacing;g.globalAlpha=p.alive?1:.38;const orb=g.createRadialGradient(x-4,boxY-5,1,x,boxY,12);orb.addColorStop(0,c.light);orb.addColorStop(.45,c.color);orb.addColorStop(1,c.color+'88');g.fillStyle=orb;g.beginPath();g.arc(x,boxY,12,0,Math.PI*2);g.fill();drawText(g,K.moduleFor(state.config).label(state,p),x,boxY+43,26,ink,800);g.globalAlpha=1});
