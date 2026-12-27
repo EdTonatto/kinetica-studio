@@ -2,12 +2,21 @@
 const id='race',R=K.BALL_R,EDGE=1-R,HALF_VIEW=1.23;
 function create(seed,c){
  const {s,rng}=base(seed,c,id);s.length=19+Math.round(c.threads/12);s.obstacles=[];s.cameraY=HALF_VIEW;s.gravity=.85;s.terminal=.72+c.speed*.37;s.collisions=0;
- // Staggered peg boards, alternating ramps and rotating bars share one continuous track.
- for(let y=1.05,row=0;y<s.length-.8;y+=.76,row++){
+ // Seeded obstacle layouts, with clear gaps and a mix of open and dense rows.
+ const layout=K.random(id+':layout-v2:'+seed),between=(a,b)=>a+(b-a)*layout();
+ for(let y=1.05,row=0;y<s.length-.8;y+=between(.72,1.02),row++){
   const type=row%5;
-  if(type===0||type===1||type===3){const offset=(row%2)*.19+(rng()-.5)*.07;for(let x=-.78+offset;x<.88;x+=.39){const radius=.048+rng()*.019;s.obstacles.push({kind:'peg',x,y:y+(rng()-.5)*.12,radius,half:0,angle:0,omega:0})}}
-  else if(type===2){const side=rng()>.5?1:-1,angle=-side*(.30+rng()*.16);s.obstacles.push({kind:'ramp',x:side*.56,y,radius:.025,half:.36,angle,omega:0});s.obstacles.push({kind:'peg',x:-side*.35,y:y+.13,radius:.065,half:0,angle:0,omega:0})}
-  else {for(const side of [-1,1])s.obstacles.push({kind:'spinner',x:side*.43,y:y+(side>0?.12:0),radius:.029,half:.23,angle:rng()*Math.PI,omega:side*(.85+rng()*.6)})}
+  if(type===0||type===1||type===3){
+   const count=3+Math.floor(layout()*3),span=between(1.25,1.62),offset=between(-.08,.08);
+   for(let i=0;i<count;i++){const x=offset-span/2+i*span/(count-1)+between(-.035,.035);s.obstacles.push({kind:'peg',x,y:y+between(-.09,.09),radius:between(.043,.067),half:0,angle:0,omega:0})}
+  }else if(type===2){
+   const side=layout()>.5?1:-1,angle=-side*between(.24,.62);
+   s.obstacles.push({kind:'ramp',x:side*between(.42,.58),y,radius:.025,half:between(.25,.36),angle,omega:0});
+   s.obstacles.push({kind:'peg',x:-side*between(.24,.66),y:y+between(.08,.19),radius:between(.045,.068),half:0,angle:0,omega:0});
+  }else{
+   const sideShift=between(-.055,.055);
+   for(const side of [-1,1])s.obstacles.push({kind:'spinner',x:side*between(.36,.53)+sideShift,y:y+between(-.065,.065),radius:.029,half:between(.16,.25),angle:layout()*Math.PI,omega:side*between(.85,1.45)});
+  }
  }
  for(const b of s.balls){b.x=-.82+b.id*1.64/(c.count-1);b.y=.15+(rng()-.5)*.025;b.vx=(rng()-.5)*.12;b.vy=.15+rng()*.045;b.ballRadius=R;b.progress=0;b.checkpoint=0;b.phase=rng()*Math.PI*2;b.impactAt=-10;b.lastImpactTick=-100}
  return s
