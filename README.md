@@ -15,8 +15,8 @@ Estúdio web estático para simulações procedurais determinísticas e vídeos 
 | Thread Arena | Cortar os fios rivais e criar três fios ao bater na borda | Fios restantes |
 | Territory Wars | Arena quadrada, colisões entre esferas e conquista de células; a cor mais fraca perde território gradualmente até sobrar uma | Percentual do território |
 | Ring Escape | Anéis giratórios sólidos; colisões radiais, aberturas com folga para o raio da esfera e destaque do próximo anel | Anéis atravessados |
-| Marble Race | Corrida procedural com obstáculos que desaceleram as esferas | Percentual do percurso |
-| Polyrhythm | Órbitas com períodos distintos e pulsos em quatro pontos | Pulsos por esfera; sem vencedor |
+| Marble Race | Pista vertical com gravidade, pinos, rampas, barras giratórias e colisões; primeira esfera na chegada vence | Percentual do percurso |
+| Polyrhythm (oculto no Studio) | Órbitas com períodos distintos e pulsos em quatro pontos | Pulsos por esfera; sem vencedor |
 
 A busca testa até 450 candidatos, retorna até cinco seeds efetivamente concluídas e com duração de 30 a 90 s (incluindo 1 s de introdução e 2,5 s finais). Seeds copiadas incluem configurações e, nos novos modos, um sexto campo com o identificador do motor. Seeds antigas de cinco campos continuam executando Thread Arena; a biblioteca existente é preservada. Polyrhythm não é competição. O motor nunca muda a física para forçar um vencedor ou uma música.
 
@@ -56,7 +56,14 @@ Variáveis opcionais: KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFI
 ### Revisão da física
 - Territory Wars: todas as células começam com dono; colisões elásticas de esferas e paredes quadradas; desempate determinístico. Em rodadas de pressão, a cor com menos território perde suas células aos poucos por 2,4 s. A esfera só desaparece ao chegar a zero; a última cor ocupa toda a arena. Não há cronômetro no vídeo.
 - Ring Escape: colisões por raio, reflexão radial com três subpassos a 60 Hz, folga da esfera e da linha, passagem concluída só quando toda a esfera atravessa. É possível retornar por uma abertura. Destaque colorido indica a próxima parede.
-- `tests/arena-physics.test.cjs` cobre 36 partidas por modo, colisões, limites, propriedade das células, eliminação, e distância a arcos sólidos. Seeds dos dois modos podem produzir resultados diferentes das versões anteriores; Thread Arena, Marble Race e Polyrhythm permanecem intactos.
+- `tests/arena-physics.test.cjs` cobre 36 partidas por modo, colisões, limites, propriedade das células, eliminação, e distância a arcos sólidos. Seeds dos dois modos podem produzir resultados diferentes das versões anteriores; Thread Arena e Polyrhythm permanecem intactos nesta revisão.
+
+### Marble Race e temas
+- Marble Race usa coordenadas de mundo, física de gravidade a 60 Hz com três subpassos, colisões cápsula/esfera e esfera/esfera, obstáculos gerados por seed, e câmera que segue a esfera líder. O áudio dos impactos usa a categoria de impacto existente, com supressão de contatos repetitivos de repouso; a primeira chegada determina o vencedor.
+- Polyrhythm permanece registrado no motor e nos testes, mas não aparece no seletor nem na biblioteca visível; seeds antigas continuam armazenadas e são temporariamente bloqueadas na interface.
+- Original (gradiente anterior preservado), Ultravioleta, Pôr do sol e Polar. Fundo externo, borda e interior são independentes; qualquer ajuste vira Personalizado. Temas persistem localmente e são aplicados à prévia e a todos os quadros exportados.
+- `tests/race-theme.test.cjs` valida 20 seeds, colisões e duração, som, presets e retenção do motor Polyrhythm.
 
 Versão anterior preservada em `legacy/index.html`.
+
 

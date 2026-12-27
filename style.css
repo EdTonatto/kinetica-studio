@@ -17,3 +17,6 @@
 #downloadAudioFallback[hidden]{display:none!important}#downloadAudioFallback{display:flex;justify-content:center;text-decoration:none;margin-bottom:10px}
 
 #downloadSilentFallback[hidden]{display:none!important}#downloadSilentFallback{display:flex;justify-content:center;text-decoration:none;margin-bottom:10px}
+
+
+.theme-colors{margin-top:12px;gap:8px}.theme-colors label{min-width:0}.arena-config #colorPreset{width:100%}.theme-colors input{min-width:0}

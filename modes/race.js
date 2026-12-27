@@ -1,6 +1,38 @@
 (function(root,factory){const v=factory(typeof module==='object'?require('./common.js'):root.KineticaCommon);if(typeof module==='object')module.exports=v;else root.KineticaRace=v})(globalThis,function({K,base,cut,wall,finish,clamp}){
-const id='race';
-function create(seed,c){const {s,rng}=base(seed,c,id);s.length=12+Math.round(c.threads/36);for(const b of s.balls){b.progress=0;b.speed=(.25+c.speed*.24)*(.88+rng()*.23);b.velocity=b.speed;b.lane=(b.id+.5)/c.count;b.x=b.lane*1.5-.75;b.y=.65;b.gates=Array.from({length:Math.round(s.length*1.6)},(_,j)=>({at:(j+1)*s.length/(Math.round(s.length*1.6)+1),slow:.25+rng()*.65,phase:rng()*Math.PI*2}));b.next=0;b.wobble=rng()*6}return s}
-function step(s,keep){for(const b of s.balls){b.velocity+=(b.speed-b.velocity)*K.DT*2.4;b.progress+=b.velocity*K.DT;const gate=b.gates[b.next];if(gate&&b.progress>=gate.at){b.next++;cut(s,b);if(Math.sin(s.time*2+gate.phase)>.0){b.velocity*=gate.slow*(1-s.config.spread);wall(s,b,keep)}}b.score=Math.min(100,Math.floor(b.progress/s.length*100));b.x=b.lane*1.5-.75+Math.sin(s.time*3+b.wobble)*.025;b.y=.65-b.progress/s.length*1.3;if(b.progress>=s.length){b.score=100;finish(s,b,keep);return}}}
-return {id,title:'Marble Race',metric:'Percurso',complexity:'Comprimento da pista',variation:'Impacto dos obstáculos',rule:'Cruze a linha de chegada',goal:'Reach the finish first',create,step,score:(s,b)=>b.score,label:(s,b)=>b.score+'%',max:()=>100};
+const id='race',R=K.BALL_R,EDGE=1-R,HALF_VIEW=1.23;
+function create(seed,c){
+ const {s,rng}=base(seed,c,id);s.length=19+Math.round(c.threads/12);s.obstacles=[];s.cameraY=HALF_VIEW;s.gravity=.85;s.terminal=.72+c.speed*.37;s.collisions=0;
+ // Staggered peg boards, alternating ramps and rotating bars share one continuous track.
+ for(let y=1.05,row=0;y<s.length-.8;y+=.76,row++){
+  const type=row%5;
+  if(type===0||type===1||type===3){const offset=(row%2)*.19+(rng()-.5)*.07;for(let x=-.78+offset;x<.88;x+=.39){const radius=.048+rng()*.019;s.obstacles.push({kind:'peg',x,y:y+(rng()-.5)*.12,radius,half:0,angle:0,omega:0})}}
+  else if(type===2){const side=rng()>.5?1:-1,angle=-side*(.30+rng()*.16);s.obstacles.push({kind:'ramp',x:side*.56,y,radius:.025,half:.36,angle,omega:0});s.obstacles.push({kind:'peg',x:-side*.35,y:y+.13,radius:.065,half:0,angle:0,omega:0})}
+  else {for(const side of [-1,1])s.obstacles.push({kind:'spinner',x:side*.43,y:y+(side>0?.12:0),radius:.029,half:.23,angle:rng()*Math.PI,omega:side*(.85+rng()*.6)})}
+ }
+ for(const b of s.balls){b.x=-.82+b.id*1.64/(c.count-1);b.y=.15+(rng()-.5)*.025;b.vx=(rng()-.5)*.12;b.vy=.15+rng()*.045;b.ballRadius=R;b.progress=0;b.checkpoint=0;b.phase=rng()*Math.PI*2;b.impactAt=-10;b.lastImpactTick=-100}
+ return s
+}
+function geometry(o,t){const a=o.angle+o.omega*t,dx=Math.cos(a)*o.half,dy=Math.sin(a)*o.half;return {ax:o.x-dx,ay:o.y-dy,bx:o.x+dx,by:o.y+dy}}
+function impact(s,b,keep){b.impactAt=s.time;if(s.tick-b.lastImpactTick>=4){b.lastImpactTick=s.tick;wall(s,b,keep)}}
+function bounds(s,b,keep){if(b.x<-EDGE){b.x=-EDGE;if(b.vx<0){b.vx=-b.vx*.76;impact(s,b,keep)}}else if(b.x>EDGE){b.x=EDGE;if(b.vx>0){b.vx=-b.vx*.76;impact(s,b,keep)}}if(b.y<R){b.y=R;if(b.vy<0)b.vy=-b.vy*.5}}
+function contact(s,b,o,t,keep){
+ const {ax,ay,bx,by}=geometry(o,t),dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,u=l2?clamp(((b.x-ax)*dx+(b.y-ay)*dy)/l2,0,1):0;
+ const qx=ax+dx*u,qy=ay+dy*u;let nx=b.x-qx,ny=b.y-qy,d=Math.hypot(nx,ny),min=R+o.radius;if(d>=min)return;
+ if(d<1e-8){nx=Math.cos(b.phase);ny=-Math.abs(Math.sin(b.phase));d=1}else{nx/=d;ny/=d}const push=min-Math.hypot(b.x-qx,b.y-qy)+.00002;b.x+=nx*push;b.y+=ny*push;
+ const ovx=-o.omega*(qy-o.y),ovy=o.omega*(qx-o.x),vn=(b.vx-ovx)*nx+(b.vy-ovy)*ny;
+ if(vn<0){const bounce=1.34+s.config.spread*.65;b.vx-=vn*bounce*nx;b.vy-=vn*bounce*ny;if(vn<-.045)impact(s,b,keep)}
+}
+function pair(s,a,b,keep){let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=2*R)return;if(d<1e-8){dx=1;dy=0;d=1e-8}const nx=dx/d,ny=dy/d,push=(2*R-d)/2+.00001;a.x-=nx*push;a.y-=ny*push;b.x+=nx*push;b.y+=ny*push;const v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(v>0){const impulse=v*.84;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;s.collisions++;impact(s,a,keep);b.impactAt=s.time}}
+function step(s,keep){
+ const sub=3,dt=K.DT/sub;
+ for(let k=0;k<sub;k++){const t=s.time-K.DT+(k+1)*dt,prev=s.balls.map(b=>b.y);
+  for(const b of s.balls){b.vx=clamp((b.vx+Math.sin(t*1.55+b.phase)*.16*dt)*(1-.22*dt),-.7,.7);b.vy=clamp(b.vy+s.gravity*dt,-.6,s.terminal);b.x+=b.vx*dt;b.y+=b.vy*dt}
+  for(let pass=0;pass<3;pass++){for(const b of s.balls){for(const o of s.obstacles)if(Math.abs(b.y-o.y)<o.half+o.radius+R+.12)contact(s,b,o,t,keep);bounds(s,b,keep)}for(let i=0;i<s.balls.length;i++)for(let j=i+1;j<s.balls.length;j++)pair(s,s.balls[i],s.balls[j],keep)}
+  for(const b of s.balls){bounds(s,b,keep);b.progress=Math.max(0,b.y-.15);b.score=clamp(Math.floor(100*b.progress/(s.length-.15)),0,100);const cp=Math.floor(b.progress/1.4);if(cp>b.checkpoint){cut(s,b,cp-b.checkpoint);b.checkpoint=cp}}
+  const crossed=s.balls.filter(b=>b.y>=s.length).sort((a,b)=>{const f=p=>(s.length-prev[p.id])/Math.max(1e-8,p.y-prev[p.id]);return f(a)-f(b)||a.id-b.id});
+  if(crossed.length){const winner=crossed[0];winner.y=s.length;winner.progress=s.length-.15;winner.score=100;s.cameraY=clamp(s.length-.3,HALF_VIEW,s.length);finish(s,winner,keep);return}
+ }
+ const lead=Math.max(...s.balls.map(b=>b.y)),target=clamp(lead+.34,HALF_VIEW,s.length-.3);s.cameraY+=(target-s.cameraY)*Math.min(1,4*K.DT)
+}
+return {id,title:'Marble Race',metric:'Percurso',complexity:'Comprimento da pista',variation:'Elasticidade dos impactos',rule:'Desça pela gravidade, desvie dos obstáculos e chegue primeiro',goal:'Reach the finish first',create,step,score:(s,b)=>b.score,label:(s,b)=>b.score+'%',max:()=>100,geometry};
 });
