@@ -1,7 +1,7 @@
 (function(root,factory){const node=typeof module==='object',api=factory(node?require('./themes.js'):root.KineticaThemes);if(node)module.exports=api;else root.KineticaCover=api})(globalThis,function(T){
 'use strict';
 const WIDTH=1080,HEIGHT=1920,KEY='kinetica.cover-episodes.v1',DEFAULT_OPACITY=65,DEFAULT_BLUR=4;
-const MODE_TITLES={thread:'THREAD WARS',territory:'TERRITORY WARS',race:'MARBLE RACE',ring:'RING ESCAPE',tiles:'FALLING TILES',poly:'POLYRHYTHM'};
+const MODE_TITLES={thread:'THREAD WARS',territory:'TERRITORY WARS',race:'MARBLE RACE',ring:'RING ESCAPE',tiles:'FALLING TILES',mega:'MEGA RING',poly:'POLYRHYTHM'};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const episode=v=>clamp(Math.floor(Number(v)||1),1,999999);
 const titleFor=mode=>MODE_TITLES[mode]||'KINETICA';

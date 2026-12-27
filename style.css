@@ -35,3 +35,5 @@
 @media(max-width:620px){#coverDialog{padding:16px}.cover-layout{grid-template-columns:1fr;gap:16px}.cover-preview canvas{width:auto;max-width:100%;height:min(36dvh,300px)}.cover-controls .field{margin-top:12px}.cover-download{position:relative}}
 
 #realMusicControls[hidden]{display:none!important}#realMusicControls .cover-label{margin-top:14px}#realFile{width:100%}#realFileName{overflow-wrap:anywhere}
+
+#megaConfig[hidden],.field[hidden]{display:none!important}#megaConfig .cover-label{margin-top:14px}

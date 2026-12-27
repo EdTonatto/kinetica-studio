@@ -1,9 +1,9 @@
 (function(root,factory){const v=factory();if(typeof module==='object')module.exports=v;else root.KineticaRealMusic=v})(globalThis,function(){
 'use strict';
-const BEHAVIORS=['continuous','trigger','advance','filter','unlock'],EVENTS=['all','wall','cut','eliminate'];
+const BEHAVIORS=['continuous','trigger','advance','filter','unlock'],EVENTS=['auto','all','wall','cut','eliminate'];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const num=(x,d,a,b)=>Number.isFinite(+x)&&x!==null?clamp(+x,a,b):d;
-function config(o={}){return {behavior:BEHAVIORS.includes(o.behavior)?o.behavior:'filter',event:EVENTS.includes(o.event)?o.event:'all',start:num(o.start,0,0,600),window:num(o.window,.35,.08,2),musicVolume:num(o.musicVolume,.8,0,1),effectsVolume:num(o.effectsVolume,.25,0,1),loop:o.loop===true}}
+function config(o={}){return {behavior:BEHAVIORS.includes(o.behavior)?o.behavior:'filter',event:EVENTS.includes(o.event)?o.event:'auto',start:num(o.start,0,0,600),window:num(o.window,.35,.08,2),musicVolume:num(o.musicVolume,.8,0,1),effectsVolume:num(o.effectsVolume,.25,0,1),loop:o.loop===true}}
 function downmix(buffer){
  if(!buffer||!buffer.length||buffer.duration>600)throw Error('Escolha uma faixa de até 10 minutos.');
  const data=new Float32Array(buffer.length),n=buffer.numberOfChannels;
@@ -16,7 +16,8 @@ function downmix(buffer){
 function synthesize(timeline,rate,source,opts,effects){
  const c=config(opts),n=Math.ceil(timeline.duration*rate),out=new Float32Array(n);
  const data=source?.data,srcRate=source?.rate||rate,len=data?.length||0,start=Math.min(Math.round(c.start*srcRate),Math.max(0,len-1)),available=len-start;
- const events=timeline.events.filter(e=>c.event==='all'||e.type===c.event).slice().sort((a,b)=>a.time-b.time);
+ const event=c.event==='auto'?(timeline.mode==='mega'?'cut':'all'):c.event;
+ const events=timeline.events.filter(e=>event==='all'||e.type===event).slice().sort((a,b)=>a.time-b.time);
  const progressEvents=timeline.events.filter(e=>e.type==='cut'||(!timeline.totals?.cut&&e.type==='wall')).slice().sort((a,b)=>a.time-b.time);
  const total=progressEvents.reduce((sum,e)=>sum+(e.count||1),0)||1;
  const battleEnd=timeline.battleEnd??Math.max(0,timeline.duration-2.5);

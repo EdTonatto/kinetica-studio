@@ -10,10 +10,15 @@ Estúdio web estático para simulações procedurais determinísticas e vídeos 
 - Contínuo, Trigger (revela a faixa nos eventos), Advance (avança apenas em janelas de eventos), filtro dinâmico e desbloqueio progressivo. O final da rodada libera a música; os mesmos eventos e PCM são usados na prévia e na exportação. Os arquivos permanecem na sessão, sem envio para servidor; a saída usa a trilha mono existente.
 - A seleção de eventos suporta colisões, cortes/conquistas/escapadas e eliminações. Não baixa música de serviços externos.
 
+## Mega Ring
+- Um competidor, de 100 a 10.000 anéis em grupos com aberturas rotativas alinhadas, velocidades e direções derivadas da seed. O motor verifica de forma contínua as paredes atravessadas em cada tick e remove somente as que foram realmente cruzadas pela abertura.
+- Câmera dinâmica, contador central, timer opcional, rastro e partículas, quatro paletas de anéis. A renderização usa nível de detalhe (até 190 arcos por quadro), sem simular todos os anéis a cada tick. As cores de fundo e interior continuam seguindo o tema geral.
+- O Real Music em modo Automático reage às escapadas, e o filtro abre durante as sequências de anéis destruídos. O final libera o áudio sem o visualizador musical, reservado para uma etapa posterior. Seed portátil inclui quantidade, paleta e timer; o gerador de capas usa o motor real.
+
 ## Arquitetura
 - `engine.js`: Thread Arena original preservada, física a 60 Hz, fios cortados ao contato, +3 fios ao bater na parede e eliminação com zero fios.
 - `modes/common.js`: relógio, PRNG por seed, estado-base e eventos de cada simulação.
-- `modes/{territory,ring,race,poly,tiles}.js`: motores independentes, com contrato de criação, passo, placar e metadados.
+- `modes/{territory,ring,race,poly,tiles,mega}.js`: motores independentes, com contrato de criação, passo, placar e metadados.
 - `simulations.js`: registro e adaptador comum para criação, passo, avaliação, clone e busca temporal.
 - `simulation-render.js`: desenho específico dos novos modos. `app.js`: composição visual, controles, reprodução, biblioteca e orquestração de exportação compartilhados.
 - `audio.js`: timeline derivada da física e síntese de efeitos ASMR; `music.js`: música generativa original baseada nos mesmos eventos.
@@ -55,7 +60,7 @@ npm install --no-save playwright
 npx playwright install chromium webkit
 node tests/browser.cjs
 ```
-Variáveis opcionais: KINETICA_TEST_MODE=race (padrão tiles), KINETICA_BROWSER_BINARY (executável Chromium local), KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFILE=ios-emulated ou android-emulated. Testa os modos, diagnóstico real, exportação completa, codecs, resolução, decodificação, duração e janelas de áudio. Registra fallback se não houver H.264/AAC; não declara compatibilidade nativa nesse caso.
+Variáveis opcionais: KINETICA_TEST_MODE=race (padrão mega no Linux desktop, tiles nos demais), KINETICA_BROWSER_BINARY (executável Chromium local), KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFILE=ios-emulated ou android-emulated. Testa os modos, diagnóstico real, exportação completa, codecs, resolução, decodificação, duração e janelas de áudio. Registra fallback se não houver H.264/AAC; não declara compatibilidade nativa nesse caso.
 
 ### Histórico de validação da versão modular (antes da revisão de física)
 - Thread Arena original: seed K-152 manteve 69,2667 s e 661 cortes. Novos modos: 20/20 seeds válidas em cada modo no conjunto K-0…K-19 (configuração padrão); Thread: 6/20 válidas por seleção natural.
