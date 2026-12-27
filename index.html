@@ -36,9 +36,10 @@
    <label class="stacked-label" for="videoLanguage">Texto no vídeo</label>
    <select id="videoLanguage"><option value="none" selected>Sem texto · universal</option><option value="en">English</option></select>
    <p class="hint">Marca d’água fixa: @oddly.seeded</p>
-   <div class="sound-config"><div class="switch-row"><div><b>Sons de corte</b><p>Um efeito por fio destruído</p></div><button role="switch" aria-checked="true" class="switch on" id="soundToggle" aria-label="Sons de corte"><i></i></button></div>
-   <div class="field"><label for="soundVolume">Volume dos efeitos</label><output id="soundValue">65%</output><input id="soundVolume" type="range" min="0" max="100" step="5" value="65"></div>
-   <button id="soundTest" class="button secondary wide">▶ Testar efeito</button></div>
+   <div class="arena-config"><h3>Cores da arena</h3><div class="color-pair"><label for="arenaBorder">Borda <input type="color" id="arenaBorder" value="#52bcb1"></label><label for="arenaFill">Interior <input type="color" id="arenaFill" value="#0a1420"></label></div><button id="resetColors" class="button secondary wide">Restaurar cores</button></div>
+   <div class="sound-config"><div class="switch-row"><div><b>Efeitos sonoros</b><p>Independentes para cada evento</p></div><button role="switch" aria-checked="true" class="switch on" id="soundToggle" aria-label="Todos os efeitos sonoros"><i></i></button></div>
+   <div class="field"><label for="soundVolume">Volume geral</label><output id="soundValue">65%</output><input id="soundVolume" type="range" min="0" max="100" step="5" value="65"></div>
+   <div id="soundCategories"></div></div>
   </div>
  </aside>
  <section class="stage">
@@ -56,7 +57,7 @@
   <div class="section scoreboard"><div class="heading-row"><h2>Competidores</h2><small>Fios</small></div><div id="scoreboard"></div></div>
   <div class="section seeds-list"><div class="heading-row"><h2>Seeds encontradas</h2><span class="count-tag" id="resultCount">1</span></div><div id="seedResults"></div><button class="button secondary wide" id="saveSeed">☆ Salvar seed atual</button></div>
   <div class="section export-settings"><h2>Exportação</h2><div class="range-pair"><label>Resolução<select id="resolution"><option value="720">720 × 1280</option><option value="1080" selected>1080 × 1920</option></select></label><label>FPS<select id="fps"><option value="30" selected>30</option><option value="60">60</option></select></label></div>
-   <label class="stacked-label export-format-label" for="exportMode">Formato de exportação</label><select id="exportMode"><option value="auto" selected>Automático · FPS fixos</option><option value="mp4">MP4 · prioridade</option><option value="webm">WebM · FPS fixos</option></select><button class="button primary wide" id="exportBottom">⬇ Renderizar e baixar</button><p class="hint" id="exportHint">Exportação local, sem interface, com sons de corte.</p></div>
+   <label class="stacked-label export-format-label" for="exportMode">Formato de exportação</label><select id="exportMode"><option value="auto" selected>Automático · FPS fixos</option><option value="mp4">MP4 · prioridade</option><option value="webm">WebM · FPS fixos</option></select><button class="button primary wide" id="exportBottom">⬇ Renderizar e baixar</button><p class="hint" id="exportHint">Exportação local, sem interface, com efeitos sonoros.</p></div>
  </aside>
 </main>
 <dialog id="libraryDialog"><div class="modal-head"><div><h2>Seeds salvas</h2><p>Partidas reproduzíveis neste navegador</p></div><button class="button icon" id="closeLibrary">×</button></div><div id="libraryList" class="library-list"></div></dialog>

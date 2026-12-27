@@ -22,3 +22,15 @@ const s=K.create('K-152',options);while(!s.done)K.step(s);
 assert.equal(s.balls.filter(b=>b.alive).length,1);
 assert.equal(s.winner,result.winner);
 console.log(JSON.stringify({seed:result.seed,duration:result.duration,cuts:result.cuts,cutBursts:t.events.length,peak,energy,passed:true},null,2));
+const events=A.eventTimeline(K,result);
+assert.equal(events.totals.cut,result.cuts);
+assert.equal(events.totals.wall,result.hits);
+assert.equal(events.totals.eliminate,result.eliminations.length);
+for(const type of Object.keys(A.PRESETS)){
+ const one=A.settings({cut:{preset:'off'},wall:{preset:'off'},eliminate:{preset:'off'},[type]:{preset:'random',volume:1}});
+ const all=A.synthesize({duration:.6,events:[{type,time:.02,count:1,id:2}]},8000,one);
+ assert.ok(all.some(x=>x!==0),type+' selected must produce sound');
+ for(const [preset] of A.PRESETS[type]){one[type].preset=preset;const out=A.synthesize({duration:.6,events:[{type,time:.02,count:1,id:2}]},8000,one);assert.ok(out.some(x=>x!==0),preset)}
+ one[type].preset='off';assert.ok(A.synthesize({duration:.6,events:[{type,time:.02,count:1}]},8000,one).every(x=>x===0),type+' disabled must be silent');
+}
+console.log('All sound categories:',events.totals);
