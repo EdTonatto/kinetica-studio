@@ -22,3 +22,7 @@ Sirva o diretório que contém `index.html` com um servidor HTTP estático: no r
 Execute `node tests/engine-audio.test.cjs` para verificar a simulação determinística e a síntese dos efeitos de corte.
 
 Versão anterior do GitHub preservada em `legacy/index.html`.
+
+## Kinetic Music
+No painel Áudio da batalha, alterne entre ASMR e Kinetic Music. O segundo modo gera música original localmente com cinco estilos (lo-fi, techno, ambient, chiptune, percussivo), BPM ajustável, sincronização exata ou aproximação de até 55 ms ao pulso (cortes simultâneos formam pequenos rolls), batida de acompanhamento opcional e seed musical independente. Cada corte aciona uma nota/ataque; os impactos acionam a percussão, as eliminações disparam uma resolução curta, e a atividade sonora diminui com a batalha. A física não é alterada. Volume 0 silencia a categoria. Importe seus próprios samples de até 25 MB e use os primeiros 2 segundos, decodificados e normalizados localmente; os arquivos não são enviados nem persistidos após recarregar. Os demais ajustes são salvos localmente. Prévia e exportação usam a mesma função de síntese. Não há músicas comerciais embutidas nem necessidade de API.
+Teste adicional: `node tests/music.test.cjs`.
