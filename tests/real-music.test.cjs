@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),R=require('../real-music.js'),K=require('../simulations.js'),A=require('../audio.js');
+const rate=8000,signal=new Float32Array(rate*5);for(let i=0;i<signal.length;i++)signal[i]=.45*Math.sin(i*2*Math.PI*1200/rate);
+const source=R.downmix({length:signal.length,duration:5,sampleRate:rate,numberOfChannels:1,getChannelData:()=>signal});
+const t={duration:4,battleEnd:3.5,events:[{time:1,type:'wall',count:1},{time:2,type:'cut',count:4}],totals:{wall:1,cut:4}};
+const rms=(a,x,y)=>Math.sqrt(a.slice(x*rate,y*rate).reduce((p,v)=>p+v*v,0)/((y-x)*rate));
+for(const behavior of R.BEHAVIORS){const o={behavior,event:'wall',window:.25,musicVolume:1,effectsVolume:0},a=R.synthesize(t,rate,source,o);assert.equal(a.length,rate*4);assert.ok(a.every(Number.isFinite));assert.deepEqual(a,R.synthesize(t,rate,source,o));if(['trigger','advance'].includes(behavior)){assert.equal(rms(a,.1,.8),0);assert.ok(rms(a,1.05,1.2)>.1);assert.ok(rms(a,2.05,2.2)<.01)}if(behavior==='filter')assert.ok(rms(a,1.05,1.2)>rms(a,.1,.8)*2);if(behavior==='unlock')assert.ok(rms(a,2.2,2.4)>rms(a,.1,.8)*2);assert.ok(rms(a,3.6,3.9)>.1)}
+const a=R.synthesize(t,rate,source,{behavior:'continuous',start:4.5,musicVolume:1,effectsVolume:0});assert.equal(rms(a,1,2),0);const b=R.synthesize(t,rate,source,{behavior:'continuous',start:4.5,loop:true,musicVolume:1,effectsVolume:0});assert.ok(rms(b,1,2)>.1);
+for(const mode of ['thread','territory','ring','race','tiles']){let result;for(let i=0;i<30;i++){result=K.evaluate('K-'+i,{mode});if(result.valid)break}assert.ok(result.valid);const timeline=A.eventTimeline(K,result),pcm=R.synthesize(timeline,rate,source,{behavior:'filter',event:'cut',loop:true,musicVolume:.8,effectsVolume:.25},A.synthesize(timeline,rate));assert.equal(pcm.length,Math.ceil(result.duration*rate));assert.ok(pcm.some(v=>Math.abs(v)>.1));assert.ok(pcm.every(Number.isFinite));}
+console.log('Real Music: 5 behaviors, event selection, deterministic PCM, offsets, loop and all existing engines.');

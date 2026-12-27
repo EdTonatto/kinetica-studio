@@ -5,6 +5,11 @@ Estúdio web estático para simulações procedurais determinísticas e vídeos 
 - Abra **Capa** na prévia ou **Gerar capa TikTok** em Exportação. A capa usa a arena da seed ativa e o tema atual, sem os textos/placar do vídeo; é possível escolher o frame, editar título e episódio, ajustar desfoque e degradê radial (65% por padrão) e ocultar a marca.
 - PNG e JPEG 1080 × 1920 são gerados localmente. O próximo número é salvo por motor no navegador após gerar o arquivo; baixar outro formato na mesma sessão preserva o número da capa. Números podem ser editados manualmente.
 
+## Real Music
+- Importe um arquivo local de música autorizado (até 50 MB / 10 minutos, formatos reconhecidos pelo navegador). Selecione o trecho inicial, repetição opcional, volume musical e volume ASMR.
+- Contínuo, Trigger (revela a faixa nos eventos), Advance (avança apenas em janelas de eventos), filtro dinâmico e desbloqueio progressivo. O final da rodada libera a música; os mesmos eventos e PCM são usados na prévia e na exportação. Os arquivos permanecem na sessão, sem envio para servidor; a saída usa a trilha mono existente.
+- A seleção de eventos suporta colisões, cortes/conquistas/escapadas e eliminações. Não baixa música de serviços externos.
+
 ## Arquitetura
 - `engine.js`: Thread Arena original preservada, física a 60 Hz, fios cortados ao contato, +3 fios ao bater na parede e eliminação com zero fios.
 - `modes/common.js`: relógio, PRNG por seed, estado-base e eventos de cada simulação.

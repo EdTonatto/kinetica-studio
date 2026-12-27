@@ -40,8 +40,19 @@
    <div class="arena-config"><h3>Cores do vídeo</h3><label class="stacked-label" for="colorPreset">Tema</label><select id="colorPreset"><option value="classic">Original</option><option value="ultraviolet">Ultravioleta</option><option value="sunset">Pôr do sol</option><option value="polar">Polar</option><option value="custom">Personalizado</option></select><div class="color-pair theme-colors"><label for="backgroundColor">Fundo <input type="color" id="backgroundColor" value="#08111b"></label><label for="arenaBorder">Borda <input type="color" id="arenaBorder" value="#52bcb1"></label><label for="arenaFill">Interior <input type="color" id="arenaFill" value="#0a1420"></label></div><button id="resetColors" class="button secondary wide">Restaurar original</button></div>
    <div class="sound-config"><div class="switch-row"><div><b>Áudio da batalha</b><p>Som sincronizado com os eventos</p></div><button role="switch" aria-checked="true" class="switch on" id="soundToggle" aria-label="Todos os efeitos sonoros"><i></i></button></div>
    <div class="field"><label for="soundVolume">Volume geral</label><output id="soundValue">65%</output><input id="soundVolume" type="range" min="0" max="100" step="5" value="65"></div>
-   <label class="stacked-label audio-mode-label" for="audioMode">Modo de áudio</label><select id="audioMode"><option value="asmr">ASMR · efeitos sonoros</option><option value="music">Kinetic Music · música generativa</option></select>
+   <label class="stacked-label audio-mode-label" for="audioMode">Modo de áudio</label><select id="audioMode"><option value="asmr">ASMR · efeitos sonoros</option><option value="music">Kinetic Music · música generativa</option><option value="real">Real Music · arquivo local</option></select>
    <div id="soundCategories"></div>
+   <div id="realMusicControls" hidden>
+    <div class="sound-category"><label for="realFile">Música do vídeo</label><input id="realFile" type="file" class="music-sample-file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"><p id="realFileName" class="hint">Importe um arquivo de áudio que você tenha autorização para utilizar.</p><button id="realClear" class="button secondary wide">Remover arquivo</button>
+    <label class="cover-label" for="realBehavior">Comportamento</label><select id="realBehavior"><option value="continuous">Contínuo</option><option value="trigger">Revela música nos eventos</option><option value="advance">Avança nos eventos</option><option value="filter">Filtro dinâmico</option><option value="unlock">Desbloqueio progressivo</option></select>
+    <label class="cover-label" for="realEvent">Evento musical</label><select id="realEvent"><option value="all">Todos os eventos</option><option value="wall">Colisões</option><option value="cut">Cortes / conquistas / escapadas</option><option value="eliminate">Eliminações / final</option></select>
+    <div class="field"><label for="realStart">Início da faixa (s)</label><output id="realStartValue">0.0 s</output><input id="realStart" type="range" min="0" max="0" step=".1" value="0"></div>
+    <div class="field"><label for="realWindow">Janela do evento</label><output id="realWindowValue">0.35 s</output><input id="realWindow" type="range" min=".08" max="2" step=".01" value=".35"></div>
+    <div class="field"><label for="realVolume">Volume da música</label><output id="realVolumeValue">80%</output><input id="realVolume" type="range" min="0" max="100" value="80"></div>
+    <div class="field"><label for="realEffects">Volume dos efeitos ASMR</label><output id="realEffectsValue">25%</output><input id="realEffects" type="range" min="0" max="100" value="25"></div>
+    <label class="music-check"><input id="realLoop" type="checkbox"> Repetir trecho se terminar</label>
+    <button class="button secondary wide" id="realListen">▶ Ouvir 8 segundos</button><p class="hint">Arquivo processado localmente, não permanece após recarregar. Eventos e música usam a mesma timeline da exportação.</p></div>
+   </div>
    <div id="musicControls" hidden>
     <div class="sound-category"><label for="musicStyle">Estilo musical</label><select id="musicStyle"></select>
     <div class="field"><label for="musicBpm">BPM</label><output id="musicBpmValue"></output><input id="musicBpm" type="range" min="60" max="180" step="1"></div>
@@ -90,7 +101,7 @@
  </div>
 </dialog>
 <div id="toast" role="status"></div>
-<script src="engine.js"></script><script src="modes/common.js"></script><script src="modes/territory.js"></script><script src="modes/ring.js"></script><script src="modes/race.js"></script><script src="modes/poly.js"></script><script src="modes/tiles.js"></script><script src="simulations.js"></script><script src="simulation-render.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="video-export.js"></script><script src="mp4-audio.js"></script><script src="diagnostics.js"></script><script src="themes.js"></script><script src="cover.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="modes/common.js"></script><script src="modes/territory.js"></script><script src="modes/ring.js"></script><script src="modes/race.js"></script><script src="modes/poly.js"></script><script src="modes/tiles.js"></script><script src="simulations.js"></script><script src="simulation-render.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="real-music.js"></script><script src="video-export.js"></script><script src="mp4-audio.js"></script><script src="diagnostics.js"></script><script src="themes.js"></script><script src="cover.js"></script><script src="app.js"></script>
 </body></html>
 
 

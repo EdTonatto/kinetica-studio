@@ -12,7 +12,7 @@ function cutTimeline(engine,result){const t=eventTimeline(engine,result);return 
 function eventTimeline(engine,result){
  const sim=engine.create(result.seed,result.config),events=[],totals={cut:0,wall:0,eliminate:0};
  while(!sim.done&&sim.time<result.battleTime){const previous=sim.totalCuts,actorCuts=sim.balls.map(b=>b.cut);engine.step(sim,true);const time=engine.INTRO+sim.time,count=sim.totalCuts-previous;if(count>0){events.push({time,count,type:'cut',actors:sim.balls.map((b,i)=>({id:b.id,count:b.cut-actorCuts[i]})).filter(b=>b.count>0)});totals.cut+=count}for(const e of sim.events){if(e.type==='wall'||e.type==='eliminate'){events.push({time,count:1,type:e.type,id:e.id});totals[e.type]++}}}
- return {events,totals,duration:result.duration,seed:result.seed,winner:result.winner,count:result.config.count,intro:engine.INTRO};
+ return {events,totals,duration:result.duration,seed:result.seed,winner:result.winner,count:result.config.count,intro:engine.INTRO,battleEnd:engine.INTRO+result.battleTime};
 }
 const SHAPES={
  snap:[.037,900,150,.55,.37,0],click:[.024,2200,220,.20,.64,1],pluck:[.065,780,95,.10,.78,2],crunch:[.042,460,135,.80,.15,0],spark:[.045,3200,110,.42,.44,3],
@@ -33,3 +33,4 @@ function synthesize(timeline,sampleRate=44100,config=DEFAULTS){
 }
 return {cutTimeline,eventTimeline,synthesize,PRESETS,DEFAULTS,settings};
 });
+
