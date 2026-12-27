@@ -53,21 +53,31 @@ function muxWebm({video,audio,width,height,fps,duration,codec,audioDescription})
  const clusters=[];let blocks=[],start=null;for(const pkt of packets){const ts=Math.max(0,Math.round(pkt.timestamp/1000));if(start===null||ts-start>=2000){if(start!==null)clusters.push(M(0x1F43B675,E(0xE7,start),...blocks));start=ts;blocks=[]}blocks.push(simpleBlock(pkt.track,ts-start,pkt.key,pkt.data))}if(start!==null)clusters.push(M(0x1F43B675,E(0xE7,start),...blocks));
  const size=info.length+tracks.length+clusters.reduce((n,c)=>n+c.length,0);return new Blob([header,idBytes(0x18538067),vint(size),info,tracks,...clusters],{type:'video/webm'})
 }
-async function chooseProfile(width,height,fps,withAudio,preferred="auto"){
+async function chooseProfile(width,height,fps,withAudio,preferred="auto",probe=null){
  if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined'||(withAudio&&(typeof AudioEncoder==='undefined'||typeof AudioData==='undefined')))return null;
  const videoBase={width,height,framerate:fps,bitrate:width>=1080?10000000:6500000,latencyMode:'realtime'};
  const options=[
-  {ext:'mp4',video:{...videoBase,codec:'avc1.4d002a',avc:{format:'avc'}},audio:{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:128000}},
   {ext:'mp4',video:{...videoBase,codec:'avc1.420033',avc:{format:'avc'}},audio:{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:128000}},
+  {ext:'mp4',video:{...videoBase,codec:'avc1.4d002a',avc:{format:'avc'}},audio:{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:128000}},
   {ext:'webm',video:{...videoBase,codec:'vp09.00.41.08'},audio:{codec:'opus',sampleRate:48000,numberOfChannels:1,bitrate:96000}},
   {ext:'webm',video:{...videoBase,codec:'vp8'},audio:{codec:'opus',sampleRate:48000,numberOfChannels:1,bitrate:96000}}
  ];
- for(const p of options){if(preferred!=="auto"&&p.ext!==preferred)continue;try{if(!(await VideoEncoder.isConfigSupported(p.video)).supported)continue;if(withAudio&&!(await AudioEncoder.isConfigSupported(p.audio)).supported)continue;return {...p,audio:withAudio?p.audio:null}}catch{}}
+ for(const p of options){if(preferred!=="auto"&&p.ext!==preferred)continue;try{if(!(await bounded(VideoEncoder.isConfigSupported(p.video),4000,'Consulta de vídeo')).supported)continue;if(withAudio&&!(await bounded(AudioEncoder.isConfigSupported(p.audio),4000,'Consulta de áudio')).supported)continue;const candidate={...p,audio:withAudio?p.audio:null};if(probe)await probe(candidate);return candidate}catch{}}
  return null;
 }
 function copyChunk(chunk){const data=new Uint8Array(chunk.byteLength);chunk.copyTo(data);return {data,timestamp:chunk.timestamp,duration:chunk.duration,key:chunk.type==='key'}}
 function copyDesc(m){const d=m?.decoderConfig?.description;return d?new Uint8Array(d instanceof ArrayBuffer?d.slice(0):d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength)):null}
 const yieldUI=()=>new Promise(r=>setTimeout(r,0));
+function bounded(p,ms,label='Operação'){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(label+' excedeu o tempo limite')),ms)})]).finally(()=>clearTimeout(timer))}
+async function drain(encoder,limit,isCanceled,getError){const start=Date.now();while(encoder.encodeQueueSize>limit){if(isCanceled())throw Error('Cancelado');if(getError())throw getError();if(Date.now()-start>12000)throw Error('O codificador parou de responder');await new Promise(r=>setTimeout(r,8))}}
+function finishRecorder(recorder,{stopTracks,onTimeout,onError,forceAfter=2500,timeout=18000}){
+ let ended=false,forceTimer,deadline;const clear=()=>{ended=true;clearTimeout(forceTimer);clearTimeout(deadline)};
+ forceTimer=setTimeout(()=>{if(!ended)try{stopTracks()}catch{}},forceAfter);
+ deadline=setTimeout(()=>{if(!ended){clear();onTimeout()}},timeout);
+ try{if(recorder.state!=='inactive'){try{recorder.requestData()}catch{}recorder.stop()}}catch(e){clear();onError(e)}
+ return clear
+}
+
 async function encode({profile,canvas,fps,duration,renderFrame,pcm,volume,onProgress,isCanceled}){
  const video=[],audio=[];let videoDescription=null,audioDescription=null,error=null;
  const venc=new VideoEncoder({output:(chunk,meta)=>{video.push(copyChunk(chunk));videoDescription=copyDesc(meta)||videoDescription},error:e=>error=e});
@@ -79,18 +89,18 @@ async function encode({profile,canvas,fps,duration,renderFrame,pcm,volume,onProg
    if(isCanceled())throw Error('Cancelado');if(error)throw error;
    const t=i/fps;renderFrame(t);const frame=new VideoFrame(canvas,{timestamp:Math.round(i*frameUs),duration:Math.max(1,Math.round(Math.min(1/fps,duration-t)*1e6))});
    venc.encode(frame,{keyFrame:i%Math.round(fps*2)===0});frame.close();
-   if(venc.encodeQueueSize>6){await venc.flush()}if(i%5===0){onProgress((i+1)/count*(aenc ? .88 : 1),t);await yieldUI()}
+   if(venc.encodeQueueSize>8)await drain(venc,4,isCanceled,()=>error);if(i%5===0){onProgress((i+1)/count*(aenc ? .88 : .90),t);await yieldUI()}
   }
-  await venc.flush();if(error)throw error;if(video.length!==count)throw Error('O codificador não devolveu todos os quadros');
+  onProgress(.90,duration,'video-flush');await bounded(venc.flush(),20000,'Finalização do vídeo');if(error)throw error;if(video.length!==count)throw Error('O codificador não devolveu todos os quadros');
   if(aenc){
-   for(let i=0;i<pcm.length;i+=960){if(isCanceled())throw Error('Cancelado');if(error)throw error;const len=Math.min(960,pcm.length-i),data=new Float32Array(len);for(let j=0;j<len;j++)data[j]=pcm[i+j]*volume;
+   for(let i=0;i<pcm.length;i+=profile.audio.codec==='mp4a.40.2'?1024:960){if(isCanceled())throw Error('Cancelado');if(error)throw error;const len=profile.audio.codec==='mp4a.40.2'?1024:960,data=new Float32Array(len);for(let j=0;j<Math.min(len,pcm.length-i);j++)data[j]=pcm[i+j]*volume;
     const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:len,numberOfChannels:1,timestamp:Math.round(i*1e6/48000),data});aenc.encode(ad);ad.close();
-    if(aenc.encodeQueueSize>24)await aenc.flush();if(i%48000===0){onProgress(.88+.11*i/pcm.length,duration);await yieldUI()}
-   }await aenc.flush();if(error)throw error;if(!audio.length)throw Error('A faixa de áudio está vazia')
+    if(aenc.encodeQueueSize>24)await drain(aenc,12,isCanceled,()=>error);if(i%48000===0){onProgress(.90+.07*i/pcm.length,duration,'audio');await yieldUI()}
+   }await bounded(aenc.flush(),20000,'Finalização do áudio');if(error)throw error;if(!audio.length)throw Error('A faixa de áudio está vazia')
   }
-  onProgress(.99,duration);const args={video,audio,width:canvas.width,height:canvas.height,fps,duration,videoDescription,audioDescription,codec:profile.video.codec};
+  onProgress(.98,duration,'mux');await yieldUI();if(isCanceled())throw Error('Cancelado');const args={video,audio,width:canvas.width,height:canvas.height,fps,duration,videoDescription,audioDescription,codec:profile.video.codec};
   return profile.ext==='mp4'?muxMp4(args):muxWebm(args)
  }finally{try{venc.close()}catch{}if(aenc)try{aenc.close()}catch{}}
 }
-return {chooseProfile,encode,muxMp4,muxWebm};
+return {chooseProfile,encode,muxMp4,muxWebm,bounded,finishRecorder};
 });

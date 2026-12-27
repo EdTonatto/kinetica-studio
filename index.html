@@ -71,7 +71,7 @@
  </aside>
 </main>
 <dialog id="libraryDialog"><div class="modal-head"><div><h2>Seeds salvas</h2><p>Partidas reproduzíveis neste navegador</p></div><button class="button icon" id="closeLibrary">×</button></div><div id="libraryList" class="library-list"></div></dialog>
-<dialog id="exportDialog"><div class="modal-head"><div><h2>Renderizando vídeo</h2><p id="exportDetail">9:16 • 1080p • 30 fps</p></div></div><div class="export-visual"><div class="big-orbit"><i></i><i></i><i></i></div><strong id="exportPercent">0%</strong></div><div class="progress-track export-track"><i id="exportBar"></i></div><p id="exportStatus">Mantenha esta aba aberta enquanto o vídeo é gravado.</p><button id="cancelExport" class="button secondary wide">Cancelar renderização</button></dialog>
+<dialog id="exportDialog"><div class="modal-head"><div><h2 id="exportTitle">Renderizando vídeo</h2><p id="exportDetail">9:16 • 1080p • 30 fps</p></div></div><div class="export-visual"><div class="big-orbit" id="exportOrbit"><i></i><i></i><i></i></div><strong id="exportPercent">0%</strong></div><div class="progress-track export-track"><i id="exportBar"></i></div><p id="exportStatus">Mantenha esta aba aberta enquanto o vídeo é gravado.</p><div id="exportReady" hidden><a id="downloadVideo" class="button primary wide" download>Baixar vídeo</a><button id="shareVideo" class="button secondary wide" hidden>Compartilhar / Salvar em Arquivos</button></div><button id="cancelExport" class="button secondary wide">Cancelar renderização</button></dialog>
 <div id="toast" role="status"></div>
 <script src="engine.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="video-export.js"></script><script src="app.js"></script>
 </body></html>
