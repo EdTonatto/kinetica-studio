@@ -1,6 +1,10 @@
 # Kinetica Studio
 Estúdio web estático para simulações procedurais determinísticas e vídeos verticais. Abra [GitHub Pages](https://edtonatto.github.io/kinetica-studio/) ou rode `python -m http.server 8000` na raiz e abra localhost:8000. Sem servidor de processamento, API ou upload obrigatório.
 
+## Capas TikTok
+- Abra **Capa** na prévia ou **Gerar capa TikTok** em Exportação. A capa usa a arena da seed ativa e o tema atual, sem os textos/placar do vídeo; é possível escolher o frame, editar título e episódio, ajustar desfoque e degradê radial (65% por padrão) e ocultar a marca.
+- PNG e JPEG 1080 × 1920 são gerados localmente. O próximo número é salvo por motor no navegador após gerar o arquivo; baixar outro formato na mesma sessão preserva o número da capa. Números podem ser editados manualmente.
+
 ## Arquitetura
 - `engine.js`: Thread Arena original preservada, física a 60 Hz, fios cortados ao contato, +3 fios ao bater na parede e eliminação com zero fios.
 - `modes/common.js`: relógio, PRNG por seed, estado-base e eventos de cada simulação.

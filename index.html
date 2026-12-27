@@ -54,7 +54,7 @@
   </div>
  </aside>
  <section class="stage">
-  <div class="stage-head"><div class="title-group"><div class="live-indicator"><i></i><span id="previewState">PRÉVIA</span></div><h2 id="stageTitle">Thread Arena</h2></div><div class="stage-tools"><span class="ratio">9:16</span><button class="button icon" id="fullscreen" aria-label="Tela cheia" title="Tela cheia">⛶</button></div></div>
+  <div class="stage-head"><div class="title-group"><div class="live-indicator"><i></i><span id="previewState">PRÉVIA</span></div><h2 id="stageTitle">Thread Arena</h2></div><div class="stage-tools"><span class="ratio">9:16</span><button class="button secondary" id="coverOpen" title="Criar capa TikTok">Capa</button><button class="button icon" id="fullscreen" aria-label="Tela cheia" title="Tela cheia">⛶</button></div></div>
   <div class="stage-space" id="stageSpace"><div class="canvas-frame"><canvas id="preview" width="720" height="1280" aria-label="Prévia da batalha cinética"></canvas><div class="center-play" id="centerPlay"><button aria-label="Reproduzir batalha" id="bigPlay">▶</button></div></div></div>
   <div class="timeline">
    <div class="transport"><button id="reset" class="button icon" title="Voltar ao início" aria-label="Voltar ao início">↶</button><button id="play" class="button play" aria-label="Reproduzir">▶</button><span class="time" id="currentTime">00:00.0</span><span class="dim">/</span><span class="time dim" id="totalTime">00:69.3</span><span class="fill"></span><select id="playbackRate" aria-label="Velocidade de reprodução"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="4">4×</option></select></div>
@@ -68,13 +68,29 @@
   <div class="section scoreboard"><div class="heading-row"><h2>Competidores</h2><small id="scoreMetric">Fios</small></div><div id="scoreboard"></div></div>
   <div class="section seeds-list"><div class="heading-row"><h2>Seeds encontradas</h2><span class="count-tag" id="resultCount">1</span></div><div id="seedResults"></div><button class="button secondary wide" id="saveSeed">☆ Salvar seed atual</button></div>
   <div class="section export-settings"><h2>Exportação</h2><div class="range-pair"><label>Resolução<select id="resolution"><option value="720">720 × 1280</option><option value="1080" selected>1080 × 1920</option></select></label><label>FPS<select id="fps"><option value="30" selected>30</option><option value="60">60</option></select></label></div>
-   <label class="stacked-label export-format-label" for="exportMode">Formato de exportação</label><select id="exportMode"><option value="auto" selected>Automático · MP4 quando disponível</option><option value="mp4">MP4 · H.264 / AAC</option><option value="webm">WebM · FPS fixos</option></select><button class="button primary wide" id="exportBottom">⬇ Renderizar e baixar</button><button class="button secondary wide" id="diagnose">Diagnóstico de exportação</button><p class="hint" id="diagnosticResult" role="status"></p><p class="hint" id="exportHint">Exportação local, sem interface, com efeitos sonoros.</p></div>
+   <label class="stacked-label export-format-label" for="exportMode">Formato de exportação</label><select id="exportMode"><option value="auto" selected>Automático · MP4 quando disponível</option><option value="mp4">MP4 · H.264 / AAC</option><option value="webm">WebM · FPS fixos</option></select><button class="button primary wide" id="exportBottom">⬇ Renderizar e baixar</button><button class="button secondary wide" id="coverOpenBottom">Gerar capa TikTok</button><button class="button secondary wide" id="diagnose">Diagnóstico de exportação</button><p class="hint" id="diagnosticResult" role="status"></p><p class="hint" id="exportHint">Exportação local, sem interface, com efeitos sonoros.</p></div>
  </aside>
 </main>
 <dialog id="libraryDialog"><div class="modal-head"><div><h2>Seeds salvas</h2><p>Partidas reproduzíveis neste navegador</p></div><button class="button icon" id="closeLibrary">×</button></div><div id="libraryList" class="library-list"></div></dialog>
 <dialog id="exportDialog"><div class="modal-head"><div><h2 id="exportTitle">Renderizando vídeo</h2><p id="exportDetail">9:16 • 1080p • 30 fps</p></div></div><div class="export-visual"><div class="big-orbit" id="exportOrbit"><i></i><i></i><i></i></div><strong id="exportPercent">0%</strong></div><div class="progress-track export-track"><i id="exportBar"></i></div><p id="exportStatus">Mantenha esta aba aberta enquanto o vídeo é gravado.</p><div id="exportReady" hidden><a id="downloadVideo" class="button primary wide" download>Baixar vídeo</a><button id="shareVideo" class="button secondary wide" hidden>Compartilhar / Salvar em Arquivos</button></div><a id="downloadSilentFallback" class="button secondary wide" hidden download>Baixar vídeo original (reserva)</a><a id="downloadAudioFallback" class="button secondary wide" hidden download>Baixar trilha de áudio WAV</a><button id="cancelExport" class="button secondary wide">Cancelar renderização</button></dialog>
+<dialog id="coverDialog" aria-labelledby="coverHeading">
+ <div class="modal-head"><div><h2 id="coverHeading">Capa TikTok</h2><p id="coverSeed"></p></div><button class="button icon" id="coverClose" aria-label="Fechar capa">×</button></div>
+ <div class="cover-layout">
+  <div class="cover-preview"><canvas id="coverPreview" width="1080" height="1920" aria-label="Prévia da capa em formato vertical"></canvas></div>
+  <div class="cover-controls">
+   <label class="stacked-label" for="coverTitle">Título</label><input id="coverTitle" type="text" maxlength="45" autocomplete="off">
+   <label class="stacked-label cover-label" for="coverNumber">Número do vídeo</label><input id="coverNumber" type="number" min="1" max="999999" step="1" inputmode="numeric">
+   <div class="field"><label for="coverFrame">Frame da arena</label><output id="coverFrameValue" for="coverFrame">0.0 s</output><input id="coverFrame" type="range" min="0" max="90" step=".1" value="0"></div>
+   <div class="field"><label for="coverBlur">Desfoque</label><output id="coverBlurValue" for="coverBlur">4</output><input id="coverBlur" type="range" min="0" max="15" step="1" value="4"></div>
+   <div class="field"><label for="coverOpacity">Degradê do título</label><output id="coverOpacityValue" for="coverOpacity">65%</output><input id="coverOpacity" type="range" min="0" max="100" step="1" value="65"></div>
+   <label class="music-check"><input type="checkbox" id="coverBrand" checked> Mostrar Oddly Seeded</label>
+   <div class="cover-download"><button class="button primary" id="coverPNG">Baixar PNG</button><button class="button secondary" id="coverJPEG">Baixar JPEG</button></div>
+   <p class="hint" id="coverStatus" role="status"></p>
+  </div>
+ </div>
+</dialog>
 <div id="toast" role="status"></div>
-<script src="engine.js"></script><script src="modes/common.js"></script><script src="modes/territory.js"></script><script src="modes/ring.js"></script><script src="modes/race.js"></script><script src="modes/poly.js"></script><script src="modes/tiles.js"></script><script src="simulations.js"></script><script src="simulation-render.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="video-export.js"></script><script src="mp4-audio.js"></script><script src="diagnostics.js"></script><script src="themes.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="modes/common.js"></script><script src="modes/territory.js"></script><script src="modes/ring.js"></script><script src="modes/race.js"></script><script src="modes/poly.js"></script><script src="modes/tiles.js"></script><script src="simulations.js"></script><script src="simulation-render.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="video-export.js"></script><script src="mp4-audio.js"></script><script src="diagnostics.js"></script><script src="themes.js"></script><script src="cover.js"></script><script src="app.js"></script>
 </body></html>
 
 
