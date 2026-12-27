@@ -102,5 +102,14 @@ async function encode({profile,canvas,fps,duration,renderFrame,pcm,volume,onProg
   return profile.ext==='mp4'?muxMp4(args):muxWebm(args)
  }finally{try{venc.close()}catch{}if(aenc)try{aenc.close()}catch{}}
 }
-return {chooseProfile,encode,muxMp4,muxWebm,bounded,finishRecorder};
+async function encodeAudioTrack(pcm,volume,isCanceled=()=>false){
+ if(typeof AudioEncoder==='undefined'||typeof AudioData==='undefined')throw Error('Codificador AAC indisponível');
+ const config={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:128000};if(!(await bounded(AudioEncoder.isConfigSupported(config),4000,'Consulta AAC')).supported)throw Error('AAC indisponível');
+ let desc=null,error=null;const samples=[],enc=new AudioEncoder({output:(chunk,meta)=>{samples.push(copyChunk(chunk));desc=copyDesc(meta)||desc},error:e=>error=e});
+ try{enc.configure(config);for(let i=0;i<pcm.length;i+=1024){if(isCanceled())throw Error('Cancelado');if(error)throw error;const data=new Float32Array(1024);for(let j=0;j<Math.min(1024,pcm.length-i);j++)data[j]=pcm[i+j]*volume;const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:1024,numberOfChannels:1,timestamp:Math.round(i*1e6/48000),data});try{enc.encode(ad)}finally{ad.close()}if(enc.encodeQueueSize>24)await drain(enc,12,isCanceled,()=>error)}
+ await bounded(enc.flush(),20000,'Finalização AAC');if(error)throw error;if(!samples.length)throw Error('AAC vazio');return {type:'soun',scale:48000,width:0,height:0,stsd:stsdAudio(desc?.length?desc:Uint8Array.of(0x11,0x88),48000),samples:samples.map(x=>({data:x.data,duration:Math.max(1,Math.round((x.duration||21333)*48000/1e6)),cts:0,key:true}))}
+ }finally{try{enc.close()}catch{}}
+}
+function webmHasAudio(bytes){const a=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);function vint(p,id=false){let n=1,mask=128;while(n<=8&&!(a[p]&mask)){n++;mask>>=1}if(n>8||p+n>a.length)throw Error('EBML inválido');let v=id?a[p]:a[p]&~mask;for(let i=1;i<n;i++)v=v*256+a[p+i];return {v,n,unknown:!id&&v===2**(7*n)-1}}const audio=new Set(),blocks=new Set();function walk(p,end,depth=0){if(depth>7)return;let num,typ;while(p<end){const id=vint(p,true);p+=id.n;const sz=vint(p);p+=sz.n;const stop=sz.unknown?end:Math.min(end,p+sz.v);if(stop<p)break;switch(id.v){case 0x18538067:case 0x1654ae6b:case 0x1f43b675:case 0xa0:walk(p,stop,depth+1);break;case 0xae:{let q=p,n,t;while(q<stop){const k=vint(q,true);q+=k.n;const l=vint(q);q+=l.n;let value=0;if(k.v===0xd7||k.v===0x83){for(let j=0;j<l.v;j++)value=value*256+a[q+j];if(k.v===0xd7)n=value;else t=value}q+=l.v}if(t===2&&n!=null)audio.add(n);break}case 0xa3:case 0xa1:blocks.add(vint(p).v);break}if(stop===p&&sz.unknown)break;p=stop}}walk(0,a.length);return [...audio].some(t=>blocks.has(t))}
+return {chooseProfile,encode,muxMp4,muxWebm,bounded,finishRecorder,encodeAudioTrack,webmHasAudio};
 });

@@ -13,3 +13,7 @@
 #musicSeed{background:#101923;border:1px solid #344354;color:var(--fg);border-radius:6px;height:36px;padding:8px;font:inherit;font-size:12px}#musicSeed::placeholder{color:#7e91a4}.music-test{margin-bottom:0}#musicControls .field+label{margin-top:14px}.music-sample-actions label{line-height:1.3}
 
 #exportReady[hidden],#shareVideo[hidden],#exportOrbit[hidden]{display:none!important}#exportReady .button{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px}#downloadVideo{color:#092522}#exportStatus{overflow-wrap:anywhere}
+
+#downloadAudioFallback[hidden]{display:none!important}#downloadAudioFallback{display:flex;justify-content:center;text-decoration:none;margin-bottom:10px}
+
+#downloadSilentFallback[hidden]{display:none!important}#downloadSilentFallback{display:flex;justify-content:center;text-decoration:none;margin-bottom:10px}
