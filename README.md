@@ -32,3 +32,5 @@ A versão atual testa os codificadores com oito quadros antes de iniciar, limita
 
 ### Verificação de áudio
 Quando o áudio está habilitado, o exportador confere se o arquivo contém amostras de áudio. No MP4, também confere a duração e, quando o navegador permite decodificar a faixa, se ela não está silenciosa. Se o gravador omitir o áudio, tenta codificar a trilha original em AAC via WebCodecs ou usar a gravação AAC de reserva e combina as faixas sem recodificar o vídeo. Se ambos falharem, apresenta um erro explícito e oferece vídeo e WAV separados, não um MP4 silencioso anunciado como sucesso. O estado desativado continua permitindo vídeos sem áudio. `node tests/mp4-audio.test.cjs` testa MP4 plano e fragmentado e verifica a existência de áudio no WebM (FFmpeg opcional).
+
+MP4 prioriza H.264/AAC; se o gravador fornecer outro codec de áudio, tenta converter para AAC antes da entrega. No iPhone/iPad, não anuncia sucesso com áudio MP4 não-AAC; em outros aparelhos, informa quando a alternativa com áudio verificado pode ter compatibilidade limitada.
