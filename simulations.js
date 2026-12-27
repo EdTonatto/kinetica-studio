@@ -1,4 +1,4 @@
-(function(root,factory){const node=typeof module==='object',v=factory(node?require('./engine.js'):root.Kinetica,node?[require('./modes/territory.js'),require('./modes/ring.js'),require('./modes/race.js'),require('./modes/poly.js')]:[root.KineticaTerritory,root.KineticaRing,root.KineticaRace,root.KineticaPoly]);if(node)module.exports=v;else root.KineticaModes=v})(globalThis,function(K,modules){
+(function(root,factory){const node=typeof module==='object',v=factory(node?require('./engine.js'):root.Kinetica,node?[require('./modes/territory.js'),require('./modes/ring.js'),require('./modes/race.js'),require('./modes/poly.js'),require('./modes/tiles.js')]:[root.KineticaTerritory,root.KineticaRing,root.KineticaRace,root.KineticaPoly,root.KineticaTiles]);if(node)module.exports=v;else root.KineticaModes=v})(globalThis,function(K,modules){
 'use strict';
 const thread={id:'thread',title:'Thread Arena',metric:'Fios',complexity:'Fios iniciais por esfera',variation:'Abertura do leque',rule:'+3 fios por impacto',goal:'Which color will win?',score:(s,b)=>b.threads.length,label:(s,b)=>String(b.threads.length),max:s=>s.config.threads};
 const registry=Object.fromEntries([thread,...modules].map(m=>[m.id,m]));
@@ -11,4 +11,5 @@ function seek(seed,c,t){const s=create(seed,c);while(!s.done&&s.tick<Math.floor(
 function clone(s){return modeOf(s.config)==='thread'?K.clone(s):structuredClone(s)}
 return {...K,registry,modeOf,moduleFor,options,create,step,evaluate,seek,clone};
 });
+
 

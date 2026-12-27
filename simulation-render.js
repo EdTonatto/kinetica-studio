@@ -19,6 +19,21 @@ function draw(g,s,r,border){
    // Small edge indicators retain awareness of racers outside the camera.
    const behind=s.balls.filter(b=>worldToY(b.y)<-half);behind.forEach((b,i)=>{const x=(i-(behind.length-1)/2)*25;g.fillStyle=C[b.id].color;g.beginPath();g.moveTo(x,-half+8);g.lineTo(x-7,-half+20);g.lineTo(x+7,-half+20);g.closePath();g.fill()});
    g.restore();break}
+ case 'tiles':{
+   const hr=s.hexRadius*r;
+   for(const t of s.tiles){
+    const x=t.x*r,y=t.y*r,age=s.time-t.brokenAt,broken=t.brokenAt>=0;
+    if(broken&&age>=.55)continue;
+    const damage=t.damage,rad=hr*(broken?Math.max(.03,1-age/.55):1)*.94;
+    g.save();g.translate(x,y);g.globalAlpha=broken?1-age/.55:1;
+    g.beginPath();for(let j=0;j<6;j++){const a=Math.PI/6+j*Math.PI/3,xx=rad*Math.cos(a),yy=rad*Math.sin(a);if(j===0)g.moveTo(xx,yy);else g.lineTo(xx,yy)}g.closePath();
+    g.fillStyle=t.owner<0?border+'2e':C[t.owner].color+(damage>.7?'78':'36');g.fill();g.strokeStyle=border+'90';g.lineWidth=1.3;g.stroke();
+    if(damage>0){
+     const angle=((t.q*31+t.r*19)%11)*.33;g.strokeStyle=damage>.75?'#f9d4b1':'#e0edf0';g.globalAlpha*=.35+.65*damage;g.lineWidth=1.5+damage*1.6;
+     for(let j=0;j<3;j++){const a=angle+j*TAU/3,len=rad*Math.min(.91,.13+damage*.85);g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*len*.46,Math.sin(a)*len*.46);g.lineTo(Math.cos(a+.26)*len,Math.sin(a+.26)*len);g.stroke()}
+    }g.restore()
+   }break
+ }
  case 'poly':for(const b of s.balls){const c=C[b.id],rad=b.radius*r;g.strokeStyle=c.color+'55';g.lineWidth=1.4;g.beginPath();g.arc(0,0,rad,0,TAU);g.stroke();g.strokeStyle=c.color+'c0';g.lineWidth=3;g.beginPath();g.arc(0,0,rad,b.phase-.55,b.phase);g.stroke();for(let j=0;j<4;j++){const a=j*TAU/4;g.fillStyle=s.time-b.lastCut<.12&&j===b.beat%4?c.light:c.color+'88';g.beginPath();g.arc(Math.cos(a)*rad,Math.sin(a)*rad,3.5,0,TAU);g.fill()}}break;
  }
 }

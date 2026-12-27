@@ -4,7 +4,7 @@ Estúdio web estático para simulações procedurais determinísticas e vídeos 
 ## Arquitetura
 - `engine.js`: Thread Arena original preservada, física a 60 Hz, fios cortados ao contato, +3 fios ao bater na parede e eliminação com zero fios.
 - `modes/common.js`: relógio, PRNG por seed, estado-base e eventos de cada simulação.
-- `modes/{territory,ring,race,poly}.js`: motores independentes, com contrato de criação, passo, placar e metadados.
+- `modes/{territory,ring,race,poly,tiles}.js`: motores independentes, com contrato de criação, passo, placar e metadados.
 - `simulations.js`: registro e adaptador comum para criação, passo, avaliação, clone e busca temporal.
 - `simulation-render.js`: desenho específico dos novos modos. `app.js`: composição visual, controles, reprodução, biblioteca e orquestração de exportação compartilhados.
 - `audio.js`: timeline derivada da física e síntese de efeitos ASMR; `music.js`: música generativa original baseada nos mesmos eventos.
@@ -16,6 +16,7 @@ Estúdio web estático para simulações procedurais determinísticas e vídeos 
 | Territory Wars | Arena quadrada, colisões entre esferas e conquista de células; a cor mais fraca perde território gradualmente até sobrar uma | Percentual do território |
 | Ring Escape | Anéis giratórios sólidos; colisões radiais, aberturas com folga para o raio da esfera e destaque do próximo anel | Anéis atravessados |
 | Marble Race | Pista vertical com gravidade, pinos, rampas, barras giratórias e colisões; primeira esfera na chegada vence | Percentual do percurso |
+| Falling Tiles | Plataforma hexagonal: contato inicia rachadura, pressão acelera desgaste, buracos causam quedas; última esfera vence | Hexágonos rompidos por cor |
 | Polyrhythm (oculto no Studio) | Órbitas com períodos distintos e pulsos em quatro pontos | Pulsos por esfera; sem vencedor |
 
 A busca testa até 450 candidatos, retorna até cinco seeds efetivamente concluídas e com duração de 30 a 90 s (incluindo 1 s de introdução e 2,5 s finais). Seeds copiadas incluem configurações e, nos novos modos, um sexto campo com o identificador do motor. Seeds antigas de cinco campos continuam executando Thread Arena; a biblioteca existente é preservada. Polyrhythm não é competição. O motor nunca muda a física para forçar um vencedor ou uma música.
@@ -45,7 +46,7 @@ npm install --no-save playwright
 npx playwright install chromium webkit
 node tests/browser.cjs
 ```
-Variáveis opcionais: KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFILE=ios-emulated ou android-emulated. Testa os modos, diagnóstico real, exportação completa, codecs, resolução, decodificação, duração e janelas de áudio. Registra fallback se não houver H.264/AAC; não declara compatibilidade nativa nesse caso.
+Variáveis opcionais: KINETICA_TEST_MODE=race (padrão tiles), KINETICA_BROWSER_BINARY (executável Chromium local), KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFILE=ios-emulated ou android-emulated. Testa os modos, diagnóstico real, exportação completa, codecs, resolução, decodificação, duração e janelas de áudio. Registra fallback se não houver H.264/AAC; não declara compatibilidade nativa nesse caso.
 
 ### Histórico de validação da versão modular (antes da revisão de física)
 - Thread Arena original: seed K-152 manteve 69,2667 s e 661 cortes. Novos modos: 20/20 seeds válidas em cada modo no conjunto K-0…K-19 (configuração padrão); Thread: 6/20 válidas por seleção natural.
@@ -67,3 +68,7 @@ Variáveis opcionais: KINETICA_CHANNEL=chrome (Chrome instalado), KINETICA_PROFI
 Versão anterior preservada em `legacy/index.html`.
 
 
+
+### Falling Tiles
+- Hexágonos em coordenadas axiais, desgaste progressivo iniciado exclusivamente por contato; repetição de contato acelera a quebra. A esfera perde suporte por 0,18 s antes da queda. Colisões entre esferas e borda, sem eliminações por timer ou vencedor forçado; empate ou duração fora da faixa são rejeitados na busca.
+- Contato e ruptura geram eventos de corte/rachadura, colisões usam impacto, quedas e vitória usam eliminação; ASMR e Kinetic Music existentes compartilham a timeline. Cores, marca-d’água e exportação usam a composição comum.
