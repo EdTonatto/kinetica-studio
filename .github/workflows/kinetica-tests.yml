@@ -53,3 +53,43 @@ jobs:
       - if: runner.os == 'macOS'
         run: npx playwright install chromium webkit
       - run: node tests/browser.cjs
+  local-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm --prefix automation/local install --no-audit --no-fund
+      - run: npm --prefix automation/local exec -- playwright install --with-deps chromium
+      - run: node tests/automation-browser.cjs
+  cloud-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: automation/cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Wrangler production bundle without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/kinetica-worker"
+      - name: Verify real local D1 binding and MCP transport
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 d1 migrations apply DB --local --persist-to "$RUNNER_TEMP/kinetica-d1"
+          npx --yes wrangler@4 dev --local --ip 127.0.0.1 --port 8798 --persist-to "$RUNNER_TEMP/kinetica-d1" \
+            --var ADMIN_TOKEN:local_test_admin_12345678901234567890 \
+            --var WORKER_TOKEN:local_test_worker_1234567890123456789 \
+            --var OWNER_CODE:local_test_owner_12345678901234567890 >"$RUNNER_TEMP/kinetica-wrangler.log" 2>&1 &
+          WRANGLER_PID=$!
+          trap 'kill "$WRANGLER_PID" 2>/dev/null || true; cat "$RUNNER_TEMP/kinetica-wrangler.log"' EXIT
+          for i in {1..60}; do
+            if curl --silent --fail http://127.0.0.1:8798/health >/dev/null; then break; fi
+            sleep 1
+          done
+          node ../../tests/cloud-worker-smoke.mjs

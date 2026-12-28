@@ -1,0 +1,10 @@
+{
+  "cloudUrl": "https://kinetica-mcp.edtonatto.workers.dev",
+  "workerId": "pc-kinetica",
+  "workerToken": "REPLACE_WITH_WEBSERVICE_WORKER_SECRET",
+  "libraryToken": "GENERATE_DIFFERENT_32_BYTE_SECRET",
+  "libraryPath": "C:/Users/YOUR_USER/Videos/Kinetica",
+  "libraryPort": 8765,
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "ffprobe"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "kinetica-local-worker",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {"start": "node worker.mjs", "install-browser": "playwright install chromium"},
+  "dependencies": {"playwright": "1.62.1"}
+}

@@ -1,0 +1,18 @@
+# Production binding. Database ID is an addressable resource ID, not a credential.
+# This Worker uses the existing Workers Free account and D1 Free database.
+# No R2, paid bindings or media storage. Never commit runtime secrets.
+name = "kinetica-mcp"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+PUBLIC_URL = "https://kinetica-mcp.edtonatto.workers.dev"
+OAUTH_REDIRECT = "https://chatgpt.com/connector_platform_oauth_redirect"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kinetica-mcp"
+database_id = "7cfe5b5a-cf03-466b-8675-fd049316a039"
+migrations_dir = "migrations"
