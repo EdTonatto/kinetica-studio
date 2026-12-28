@@ -28,7 +28,7 @@ Estúdio web estático para simulações procedurais determinísticas e vídeos 
 |---|---|---|
 | Thread Arena | Cortar os fios rivais e criar três fios ao bater na borda | Fios restantes |
 | Territory Wars | Arena quadrada, colisões entre esferas e conquista de células; a cor mais fraca perde território gradualmente até sobrar uma | Percentual do território |
-| Ring Escape | Anéis giratórios sólidos; colisões radiais, aberturas com folga para o raio da esfera e destaque do próximo anel | Anéis atravessados |
+| Ring Escape | Anéis espaçados; colisões elásticas entre esferas e paredes, aberturas, remoção progressiva e câmera dinâmica | Anéis atravessados |
 | Marble Race | Pista vertical com gravidade, pinos, rampas, barras giratórias e colisões; primeira esfera na chegada vence | Percentual do percurso |
 | Falling Tiles | Plataforma hexagonal: contato inicia rachadura, pressão acelera desgaste, buracos causam quedas; última esfera vence | Hexágonos rompidos por cor |
 | Polyrhythm (oculto no Studio) | Órbitas com períodos distintos e pulsos em quatro pontos | Pulsos por esfera; sem vencedor |
@@ -70,7 +70,7 @@ Variáveis opcionais: KINETICA_TEST_MODE=race (padrão mega no Linux desktop, ti
 
 ### Revisão da física
 - Territory Wars: todas as células começam com dono; colisões elásticas de esferas e paredes quadradas; desempate determinístico. O calendário de eliminações é determinístico por seed: primeira entre 20 e 39 s do vídeo, intervalos de pelo menos 7 s e duelo final de pelo menos 15 s. Uma contagem regressiva de 5 s aparece antes de cada eliminação (não indica o tempo total do vídeo). A cor com menos território perde suas células aos poucos nos últimos 2,4 s; cada cor mantém ao menos uma célula até a rodada que a elimina. A última cor ocupa toda a arena.
-- Ring Escape: colisões por raio, reflexão radial com três subpassos a 60 Hz, folga da esfera e da linha, passagem concluída só quando toda a esfera atravessa. É possível retornar por uma abertura. Destaque colorido indica a próxima parede.
+- Ring Escape: trajetórias cartesianas com colisões elásticas entre esferas e nas paredes curvas e extremidades das aberturas, oito subpassos por quadro, anéis mais espaçados e passagem quando a esfera atravessa a abertura inteira. Um anel desaparece gradualmente apenas após todas as esferas saírem; antes disso é possível retornar por sua abertura. A câmera abre progressivamente para manter todas visíveis. O código e configuração das seeds existentes são preservados, mas a nova física altera os resultados e algumas seeds antigas podem não cumprir a duração escolhida.
 - `tests/arena-physics.test.cjs` cobre 36 partidas por modo, colisões, limites, propriedade das células, eliminação, e distância a arcos sólidos. Seeds dos dois modos podem produzir resultados diferentes das versões anteriores; Thread Arena e Polyrhythm permanecem intactos nesta revisão.
 
 ### Marble Race e temas
@@ -87,3 +87,4 @@ Versão anterior preservada em `legacy/index.html`.
 - Formato da arena: Circular (padrão, compatível com seeds antigas) ou Hexagonal, com seis paredes físicas e piso recortado pelo contorno. A seed portátil inclui o formato hexagonal.
 - Hexágonos em coordenadas axiais, desgaste progressivo iniciado exclusivamente por contato; repetição de contato acelera a quebra. A esfera perde suporte por 0,18 s antes da queda. Colisões entre esferas e borda, sem eliminações por timer ou vencedor forçado; empate ou duração fora da faixa são rejeitados na busca.
 - Contato e ruptura geram eventos de corte/rachadura, colisões usam impacto, quedas e vitória usam eliminação; ASMR e Kinetic Music existentes compartilham a timeline. Cores, marca-d’água e exportação usam a composição comum.
+
