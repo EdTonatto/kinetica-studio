@@ -37,3 +37,14 @@
 #realMusicControls[hidden]{display:none!important}#realMusicControls .cover-label{margin-top:14px}#realFile{width:100%}#realFileName{overflow-wrap:anywhere}
 
 #megaConfig[hidden],.field[hidden]{display:none!important}#megaConfig .cover-label{margin-top:14px}
+
+#corePanel,#coreEdit{color:#bcd4e3;font:13px system-ui}
+#coreEdit{width:min(94vw,690px);max-height:96dvh;overflow:auto;background:#101c29}
+#corePanel canvas,#coreEdit canvas{display:block;width:100%;margin:10px auto;border-radius:10px;touch-action:none}
+#coreEdit canvas{width:min(100%,60vh)}
+#corePanel label{display:flex;align-items:center;justify-content:space-between;margin:9px 0;gap:6px}
+#corePanel label :is(input,select){width:50%;min-width:0;background:#0e1925;border:1px solid #354553;border-radius:6px;color:white;padding:7px}
+#corePanel button,#coreEdit button{background:#213347;border:1px solid #385066;border-radius:8px;color:#def7ff;padding:8px;margin:4px 3px;cursor:pointer}
+#corePanel small,#coreEdit small{display:block;margin:6px 0}
+#corePanel button:last-child{background:#69edcf;color:#091526;font-weight:bold;width:100%}
+#palette[hidden],.section[hidden],#corePanel[hidden]{display:none!important}

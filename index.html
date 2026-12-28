@@ -11,7 +11,8 @@
  <aside class="panel controls">
   <div class="panel-title"><div><h1 id="modeTitle">Thread Arena</h1><p>Configure a simulação</p></div></div>
   <div class="section">
-   <label class="stacked-label" for="simulationMode">Simulação</label><select id="simulationMode"><option value="thread">Thread Arena</option><option value="territory">Territory Wars</option><option value="ring">Ring Escape</option><option value="race">Marble Race</option><option value="tiles">Falling Tiles</option><option value="mega">Mega Ring</option></select><h2>Composição</h2>
+   <label class="stacked-label" for="simulationMode">Simulação</label><select id="simulationMode"><option value="thread">Thread Arena</option><option value="territory">Territory Wars</option><option value="ring">Ring Escape</option><option value="race">Marble Race</option><option value="tiles">Falling Tiles</option><option value="mega">Mega Ring</option><option value="core">Core Break</option></select><h2>Composição</h2>
+   <div id="corePanel" hidden></div>
    <div id="tilesArenaConfig" hidden><label class="stacked-label" for="tilesArenaShape">Formato da arena</label><select id="tilesArenaShape"><option value="circle">Circular</option><option value="hexagonal">Hexagonal</option></select></div>
    <div id="megaConfig" hidden><label class="stacked-label" for="megaRings">Quantidade de anéis</label><select id="megaRings"><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000" selected>1.000</option><option value="2500">2.500</option><option value="5000">5.000</option><option value="10000">10.000</option></select>
    <label class="stacked-label cover-label" for="megaStyle">Paleta dos anéis</label><select id="megaStyle"><option value="rainbow">Rainbow Spectrum</option><option value="monochrome">Monochrome</option><option value="cyberpunk">Cyberpunk</option><option value="solar">Solar Flare</option></select><label class="music-check"><input id="megaTimer" type="checkbox"> Mostrar timer regressivo</label></div>
@@ -29,7 +30,7 @@
   </div>
   <div class="section seed-section">
    <h2>Seed</h2>
-   <div class="seed-input"><input id="seedInput" type="text" value="K-152" placeholder="Digite uma seed" maxlength="160" autocomplete="off"><button class="button icon" id="validateSeed" title="Validar seed">↵</button></div>
+   <div class="seed-input"><input id="seedInput" type="text" value="K-152" placeholder="Digite uma seed" maxlength="1000000" autocomplete="off"><button class="button icon" id="validateSeed" title="Validar seed">↵</button></div>
    <button class="button primary wide" id="findSeeds"><span>✧</span> Encontrar seeds</button>
    <div class="search-progress" id="searchProgress" hidden><div class="progress-track"><i></i></div><span id="searchText">Simulando…</span><button class="small-link" id="cancelSearch">Cancelar</button></div>
    <p class="message" id="seedMessage" role="status"></p>
@@ -103,7 +104,7 @@
  </div>
 </dialog>
 <div id="toast" role="status"></div>
-<script src="engine.js"></script><script src="modes/common.js"></script><script src="modes/territory.js"></script><script src="modes/ring.js"></script><script src="modes/race.js"></script><script src="modes/poly.js"></script><script src="modes/tiles.js"></script><script src="modes/mega.js"></script><script src="simulations.js"></script><script src="simulation-render.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="real-music.js"></script><script src="video-export.js"></script><script src="mp4-audio.js"></script><script src="diagnostics.js"></script><script src="themes.js"></script><script src="cover.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="modes/common.js"></script><script src="modes/territory.js"></script><script src="modes/ring.js"></script><script src="modes/race.js"></script><script src="modes/poly.js"></script><script src="modes/tiles.js"></script><script src="modes/mega.js"></script><script src="core/arena.js"></script><script src="core/game.js"></script><script src="simulations.js"></script><script src="simulation-render.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="real-music.js"></script><script src="video-export.js"></script><script src="mp4-audio.js"></script><script src="diagnostics.js"></script><script src="themes.js"></script><script src="cover.js"></script><script src="core/editor.js"></script><script src="app.js"></script>
 </body></html>
 
 

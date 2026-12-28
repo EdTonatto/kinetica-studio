@@ -5,6 +5,11 @@ const defaults={shape:'Círculo',text:'A',font:'Arial',weight:900,angle:0,spacin
 const keys=['arena','wall','corridor','maze','block','color','power','simulation']
 function options(input={}){
  const c={...defaults,...input}
+ for(const [key,low,high] of [['thickness',1,5],['branches',0,25],['walls',0,50],['depth',1,100],['precision',0,100],['hp',1,100],['entries',1,10],['goal',50,10000],['limit',1,2000],['initial',1,2000],['tries',1,200],['width',1,15],['min',30,100],['max',30,100]]){
+ if(!Number.isInteger(c[key])||c[key]<low||c[key]>high)throw Error('Parâmetro inválido: '+key)
+ }
+ if((c.frames!=null||c.output!=null)&&(!Number.isInteger(c.frames)||c.frames<1||c.frames>15000||!Number.isInteger(c.output)||c.output<1590||c.output>5790))throw Error('Duração de replay inválida')
+ if(!Array.isArray(c.objects)||!Array.isArray(c.drops)||c.objects.some(o=>!Array.isArray(o.points)||o.points.length>5000))throw Error('Projeto inválido')
  for(const k in defaults)if(typeof defaults[k]==='number'&&!Number.isFinite(c[k]))throw Error('Número inválido')
  if(c.goal<50||c.goal>10000||c.limit>2000||c.initial<1||c.initial>c.limit||c.min<30||c.max>100||c.min>c.max||c.width<1||c.width>15||c.hp<1||c.entries<1||c.entries>10||c.rate<.1||c.rate>10||c.tries<1||c.tries>200||c.objects.length>500||c.drops.length!==9||c.drops.some(x=>!Number.isFinite(x)||x<0)||c.drops.reduce((a,b)=>a+b,0)>100.0001)throw Error('Confira limites, duração e probabilidades')
  return c
@@ -19,7 +24,10 @@ function inside(c,x,y,phase){
  case 'Estrela':return r<.75+.23*Math.sin(5*a)
  case 'Coração':y=-y*1.2+.25;x*=1.2;return (x*x+y*y-1)**3<x*x*y**3
  case 'Orgânica':return r<.8+.12*Math.sin(4*a+phase)+.07*Math.cos(7*a-phase)
- case 'Espiral':return r<.16||Math.cos(12*r-a) <.55&&r<1
+ case 'Espiral':{
+ const t=(a+Math.PI)/6.283
+ return Math.min(Math.abs(r-.45*t),Math.abs(r-.45*(t+1)),Math.hypot(x+.9,y),r)<.1
+ }
  case 'Texto':case 'Imagem':case 'Livre':return !!c.mask?.[Math.floor((y+1)*128)]?.[Math.floor((x+1)*128)]?.match(/1/)
  default:return r<1
  }
@@ -61,6 +69,20 @@ function build(c){
  const i=y*w+x
  if(inside(c,(x-2.5)*2/n-1,(y-2.5)*2/n-1,phase))mask[i]=1
  }
+ // Detached accents/dots get a narrow vertical link to the glyph below.
+ if(c.shape==='Texto'){
+ const marked=new Set()
+ for(let i=0;i<size;i++)if(mask[i]&&!marked.has(i)){
+ const q=[i];marked.add(i)
+ for(const p of q)for(const d of [1,-1,w,-w])if(mask[p+d]&&!marked.has(p+d)){q.push(p+d);marked.add(p+d)}
+ let best=Infinity,link
+ for(const p of q)if(!mask[p+w]){
+ let j=p+w;while(j<size&&!mask[j])j+=w
+ if(j<size&&!marked.has(j)&&j-p<best){best=j-p;link=p}
+ }
+ if(link)for(let j=link;j<=link+best;j+=w)for(let d=-2;d<=2;d++)mask[j+d]=1
+ }
+ }
  const dirs=[1,-1,w,-w]
  for(let i=0;i<size;i++)if(mask[i])grid[i]=dirs.some(d=>!mask[i+d])?-1:c.hp
  const pos=([x,y])=>Math.min(n+2,3+Math.floor(x*n))+w*Math.min(n+2,3+Math.floor(y*n))
@@ -76,7 +98,7 @@ function build(c){
  const p=a+Math.round(dx*t/len)+w*Math.round(dy*t/len)
  for(let v=-r-1;v<=r+1;v++)for(let u=-r-1;u<=r+1;u++){
  const q=p+v*w+u
- if(!mask[q]||grid[q]<0||Math.abs(q%w-p%w)>r+1)continue
+ if(!mask[q]||grid[q]===-1||Math.abs(q%w-p%w)>r+1)continue
  if(Math.max(Math.abs(u),Math.abs(v))<=r){
  if(corr)routes.add(q);else grid[q]=-2
  }else if(corr&&c.material!=='Aberto'&&(c.material!=='Híbrido'||(Math.floor(p/w)+p%w)%16<10))sides.add(q)
@@ -85,7 +107,7 @@ function build(c){
  }
  }
  for(const q of sides)if(!routes.has(q)&&!tips.some(p=>Math.max(Math.abs(p%w-q%w),Math.abs(Math.floor(p/w)-Math.floor(q/w)))<=Math.floor(c.width/2)+1))grid[q]=-2
- for(const q of routes)grid[q]=0
+ for(const q of routes)if(grid[q]===-2)bad.add(q);else grid[q]=0
  // Open from below, at a reachable exterior edge of each component.
  const seen=new Set()
  function flood(start,set,test){
@@ -100,10 +122,10 @@ function build(c){
  const choices=comp.filter(i=>grid[i]===-1&&!mask[i+w]&&grid[i-w]>=0&&!cols.has(i%w))
  if(!choices.length)continue
  const center=comp.reduce((a,i)=>a+i%w,0)/comp.length
- if(!points.length||components.length>1)points.push((choices.sort((a,b)=>Math.abs(a%w-center)-Math.abs(b%w-center))[0]%w-3)/n)
+ if(!c.objects.some(o=>o.kind==='Entrada'))points.push((choices.sort((a,b)=>Math.abs(a%w-center)-Math.abs(b%w-center))[0]%w-2.5)/n)
  for(const i of comp)cols.add(i%w)
  }
- if(!c.objects.some(o=>o.kind==='Entrada')&&components.length===1)points.splice(0,points.length,...Array.from({length:c.entries},(_,j)=>.5+.68*((j+.5)/c.entries-.5)))
+ if(!c.objects.some(o=>o.kind==='Entrada')&&components.length===1&&(c.entries>1||!points.length))points.splice(0,points.length,...Array.from({length:c.entries},(_,j)=>.5+.68*((j+.5)/c.entries-.5)))
  for(const f of points){
  const x=pos([f,0])%w
  let p=x+(w-1)*w
@@ -112,6 +134,10 @@ function build(c){
  gates.push(p)
  for(let j=-1;j<=1;j++)if(mask[p+j]&&grid[p+j]===-1)grid[p+j]=0
  }
+ // Every carved passage must connect to an entry before any brick breaks.
+ const open=new Set()
+ for(const p of gates)flood(p,open,i=>mask[i]&&grid[i]===0)
+ for(const q of routes)if(!open.has(q))bad.add(q)
  const reach=new Set()
  for(const p of gates)flood(p,reach,i=>mask[i]&&grid[i]>=0)
  for(let i=0;i<size;i++)if(mask[i]&&grid[i]>=0&&!reach.has(i))bad.add(i)
