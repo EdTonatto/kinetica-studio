@@ -57,7 +57,7 @@ export async function oauth(req,env,path){
   if(!await equal(p.get('owner_code'),env.OWNER_CODE))return json({error:'Invalid owner code'},403);
   const code=secret(),now=Date.now();
   await env.DB.batch([env.DB.prepare('DELETE FROM oauth_codes WHERE expires<?').bind(now),env.DB.prepare('DELETE FROM oauth_tokens WHERE expires<?').bind(now),env.DB.prepare('INSERT INTO oauth_codes VALUES(?,?,?,?)').bind(await hash(code),p.get('code_challenge'),p.get('redirect_uri'),now+120000)]);
-  const dest=new URL(p.get('redirect_uri'));dest.searchParams.set('code',code);dest.searchParams.set('iss',base);if(p.has('state'))dest.searchParams.set('state',p.get('state'));return Response.redirect(dest.toString(),303);
+  const dest=new URL(p.get('redirect_uri'));dest.searchParams.set('code',code);dest.searchParams.set('iss',base);if(p.has('state'))dest.searchParams.set('state',p.get('state'));return new Response(null,{status:303,headers:{Location:dest.toString(),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
  }
  if(path==='/token'&&req.method==='POST'){
   const p=new URLSearchParams(await boundedText(req));assert(p.get('client_id')===client,'Invalid client');

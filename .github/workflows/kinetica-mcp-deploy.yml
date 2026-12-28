@@ -31,7 +31,7 @@ jobs:
       - name: Verify OAuth browser login before publishing
         run: |
           npm --prefix ../local install --no-audit --no-fund
-          npm --prefix ../local exec -- playwright install --with-deps chromium
+          npm --prefix ../local exec -- playwright install --only-shell chromium
           node ../../tests/oauth-browser.cjs
       - name: Build only (no upload)
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/kinetica-worker"
