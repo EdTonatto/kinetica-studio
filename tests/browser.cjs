@@ -9,6 +9,24 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+(req.ur
 (async()=>{const profile=process.env.KINETICA_PROFILE||'desktop',isIOS=profile==='ios-emulated',isAndroid=profile==='android-emulated',engine=isIOS?webkit:chromium;let browser;
 try{await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await engine.launch({headless:true,...(process.env.KINETICA_BROWSER_BINARY&&!isIOS?{executablePath:process.env.KINETICA_BROWSER_BINARY}:{}),...(!isIOS&&process.env.KINETICA_CHANNEL?{channel:process.env.KINETICA_CHANNEL}:{})});const context=await browser.newContext({...isIOS?devices['iPhone 13']:isAndroid?devices['Pixel 7']:{viewport:{width:1440,height:900}},acceptDownloads:true});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);for(const [mode,title] of [['territory','Territory Wars'],['ring','Ring Escape'],['race','Marble Race'],['thread','Thread Arena'],['mega','Mega Ring'],['tiles','Falling Tiles']]){await page.locator('#simulationMode').selectOption(mode);await page.waitForFunction(t=>document.querySelector('#stageTitle').textContent===t,title);assert.ok(await page.locator('#scoreboard .score-row').count()>=(mode==='mega'?1:2))}
 assert.ok(await page.locator('#tilesArenaShape').isVisible());
+// Frontier has independent settings and an immutable calibrated replay seed.
+await page.locator('#simulationMode').selectOption('territory');
+await page.waitForFunction(()=>!document.querySelector('#findSeeds').disabled,{},{timeout:60000});
+assert.equal(await page.locator('#territoryMode').inputValue(),'frontier');
+const frontier=await page.evaluate(()=>({result:active,seed:portableSeed(active)}));
+assert.ok(frontier.result.valid&&frontier.result.config.frontier);
+assert.ok(frontier.result.duration>=60&&frontier.result.duration<=90);
+await page.locator('#frontierRadius').selectOption('4');
+await page.locator('#exportBottom').click();
+assert.match(await page.locator('#toast').textContent(),/Valide/);
+await page.locator('#seedInput').fill(frontier.seed);
+await page.locator('#validateSeed').click();
+await page.waitForFunction(()=>!document.querySelector('#validateSeed').disabled);
+assert.deepEqual(await page.evaluate(()=>active),frontier.result);
+await page.locator('#territoryMode').selectOption('classic');
+await page.waitForFunction(()=>!document.querySelector('#findSeeds').disabled);
+assert.equal(await page.evaluate(()=>active.config.frontier),undefined);
+
 await page.locator('#simulationMode').selectOption('mega');
 await page.waitForFunction(()=>!document.querySelector('#findSeeds').disabled);
 await page.locator('#seedInput').fill('K-2~1~96~0.33~0.12~mega~10000~solar~1');

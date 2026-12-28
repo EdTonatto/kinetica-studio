@@ -13,6 +13,18 @@
   <div class="section">
    <label class="stacked-label" for="simulationMode">Simulação</label><select id="simulationMode"><option value="thread">Thread Arena</option><option value="territory">Territory Wars</option><option value="ring">Ring Escape</option><option value="race">Marble Race</option><option value="tiles">Falling Tiles</option><option value="mega">Mega Ring</option><option value="core">Core Break</option></select><h2>Composição</h2>
    <div id="corePanel" hidden></div>
+   <div id="territoryConfig" hidden>
+    <label class="stacked-label" for="territoryMode">Variante</label><select id="territoryMode"><option value="frontier" selected>Frontier Bounce</option><option value="classic">Classic</option></select>
+    <div id="frontierConfig">
+     <label class="stacked-label" for="frontierShape">Formato do impacto</label><select id="frontierShape"><option value="directional">Direcional</option><option value="circle">Circular</option><option value="square">Quadrado</option></select>
+     <label class="stacked-label" for="frontierRadius">Raio da conversão (blocos)</label><select id="frontierRadius"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+     <label class="stacked-label" for="frontierElasticity">Elasticidade</label><select id="frontierElasticity"><option value="1" selected>100%</option><option value=".95">95%</option><option value=".9">90%</option><option value=".85">85%</option><option value=".8">80%</option><option value=".75">75%</option><option value=".7">70%</option></select>
+     <label class="music-check"><input id="frontierAdaptive" type="checkbox" checked> Intensidade adaptativa</label>
+     <label class="music-check"><input id="frontierSudden" type="checkbox" checked> Sudden Death (intensidade final)</label>
+     <label class="music-check"><input id="frontierConnected" type="checkbox" checked> Conquistas conectadas à fronteira</label>
+     <p class="hint">Rebata ao tocar território inimigo. A cor perde quando não há espaço local para sua esfera.</p>
+    </div>
+   </div>
    <div id="tilesArenaConfig" hidden><label class="stacked-label" for="tilesArenaShape">Formato da arena</label><select id="tilesArenaShape"><option value="circle">Circular</option><option value="hexagonal">Hexagonal</option></select></div>
    <div id="megaConfig" hidden><label class="stacked-label" for="megaRings">Quantidade de anéis</label><select id="megaRings"><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000" selected>1.000</option><option value="2500">2.500</option><option value="5000">5.000</option><option value="10000">10.000</option></select>
    <label class="stacked-label cover-label" for="megaStyle">Paleta dos anéis</label><select id="megaStyle"><option value="rainbow">Rainbow Spectrum</option><option value="monochrome">Monochrome</option><option value="cyberpunk">Cyberpunk</option><option value="solar">Solar Flare</option></select><label class="music-check"><input id="megaTimer" type="checkbox"> Mostrar timer regressivo</label></div>

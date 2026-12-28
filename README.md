@@ -107,3 +107,23 @@ Teste específico com `node tests/core.test.cjs`. Para a suíte completa, execut
 Em Arena, ative **Entry Challenge**. Escolha entrada estreita, longa, curva, em zigue-zague ou deslocada, largura em diâmetros de bola (arredondada para células da grade) e obstáculos opcionais. O anel móvel contorna a boca do corredor, com uma abertura que gira. Portões e barreiras usam células físicas indestrutíveis, atualizadas por passo, e aguardam quando o próximo movimento ocuparia a posição de uma bola. A seed de entrada controla os traçados e o comportamento inicial.
 
 Em AutoPlay, configure a dificuldade, a assistência progressiva e a janela da primeira entrada no vídeo (incluindo a introdução). O padrão, ao ativar, é curva, 25%, largura 2,5 diâmetros e entrada entre 4 e 10 s. O planejador requer destruição completa e passagem real pela abertura dentro dos dois intervalos, inclusive após eventuais ajustes de reprodução. Quando não encontra uma partida, informa que é necessário ajustar os parâmetros. A opção vem desligada para preservar as arenas e seeds anteriores.
+
+### Territory Wars — Frontier Bounce
+
+No seletor **Territory Wars → Variante**, escolha Frontier Bounce (novo padrão)
+ou Classic (mantém as eliminações por rodada e as seeds anteriores).
+No Frontier, a esfera rebate na malha adversária e converte uma área ligada ao
+contato; o raio (1–5), o formato, a elasticidade e a proteção de conectividade
+são configuráveis. Uma esfera que perde espaço e não pode ser deslocada para
+uma posição legal próxima é eliminada. A última esfera viva vence; células
+remanescentes de cores eliminadas continuam no mapa, podendo ser conquistadas
+por impacto durante a batalha. Não há colapso programado nesse modo.
+
+A pré-simulação testa até 13 velocidades globais com intensidade adaptativa
+ativada. O Sudden Death acelera a física e aumenta a área dos impactos, sem
+escolher uma cor ou forçar uma eliminação. Somente partidas completas dentro
+da faixa (incluindo abertura e encerramento) são aceitas. A busca pode falhar:
+nesse caso, ajuste os parâmetros, varie a seed ou amplie a duração. Seeds
+portáteis `TW:` armazenam a configuração e a velocidade calibrada para replay,
+prévia, áudio e exportação determinísticos. A faixa inicial é de 60–90 s e
+pode ser ajustada pelos controles globais (30–90 s).
