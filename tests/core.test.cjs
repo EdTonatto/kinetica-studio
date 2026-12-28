@@ -1,0 +1,96 @@
+const assert = require("node:assert/strict");
+const A = require("../core/arena"),
+  G = require("../core/game"),
+  K = require("../simulations"),
+  audio = require("../audio");
+const arena = (c) => A.build(A.options(c));
+for (const shape of [
+  "Círculo",
+  "Quadrado",
+  "Hexágono",
+  "Triângulo",
+  "Estrela",
+  "Coração",
+  "Orgânica",
+  "Espiral",
+])
+  assert.ok(arena({ shape }).valid, shape);
+for (const layout of ["Árvore", "Labirinto", "Radial", "Curvo", "Ortogonal"])
+  assert.ok(arena({ layout, branches: 4 }).valid, layout);
+const wall = (points) => ({ kind: "Parede", points });
+for (const objects of [
+  [
+    wall([
+      [0, 0.5],
+      [1, 0.5],
+    ]),
+  ],
+  [
+    wall([
+      [0.3, 0.3],
+      [0.7, 0.3],
+      [0.7, 0.7],
+      [0.3, 0.7],
+      [0.3, 0.3],
+    ]),
+  ],
+  [
+    {
+      kind: "Corredor",
+      points: [
+        [0.5, 0.2],
+        [0.5, 0.5],
+      ],
+    },
+  ],
+])
+  assert.equal(arena({ objects }).valid, false);
+assert.throws(() =>
+  G.create("bad", {
+    core: A.options({
+      objects: [
+        wall([
+          [0, 0.5],
+          [1, 0.5],
+        ]),
+      ],
+    }),
+  }),
+);
+assert.throws(() => A.options({ frames: Infinity, output: 1 }));
+assert.deepEqual(
+  G.contact({ x: 2, y: 3.5, u: 0, v: 1 }, 10, 3, 100),
+  [7.68, -1, 0],
+);
+assert.deepEqual(
+  arena({ walls: 3 }).grid,
+  arena({ walls: 3, powerSeed: "foo" }).grid,
+);
+for (const core of [
+  {},
+  { branches: 4 },
+  { walls: 4 },
+  { branches: 4, layout: "Labirinto" },
+]) {
+  const c = { mode: "core", core },
+    a = K.evaluate("K-1", c);
+  assert.ok(a.valid);
+  assert.deepEqual(K.evaluate("K-1", c), a);
+  const s = K.seek(a.seed, c, a.battleTime);
+  assert.equal(s.total, s.totalCuts);
+  assert.equal(audio.eventTimeline(K, a).totals.cut, a.cuts);
+  const initial = arena(core);
+  s.grid.forEach((v, i) => assert.equal(v, Math.min(0, initial.grid[i])));
+  for (const t of [30, 60, 100]) {
+    const replay = {
+      mode: "core",
+      core: { ...core, frames: s.clock, output: (t - 3.5) * 60 },
+    };
+    const result = K.evaluate(a.seed, replay);
+    assert.equal(result.duration, t);
+    assert.deepEqual(K.seek(a.seed, replay, t - 3.5).orbs, s.orbs);
+  }
+}
+console.log(
+  "Core Break: geometry, completed games, audio, deterministic replay at 30/60/100 s",
+);
