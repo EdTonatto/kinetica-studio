@@ -30,6 +30,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{DatabaseSync}=
  const bad=await fetch('/worker/claim',{method:'POST',headers:{Authorization:'Bearer '+env.ADMIN_TOKEN,'Content-Type':'application/json'},body:'{}'});assert.equal(bad.status,401);
  const {hash}=await import('../automation/cloud/oauth.mjs'),verifier='v'.repeat(64),challenge=await hash(verifier);
  const form=new URLSearchParams({response_type:'code',client_id:'kinetica-chatgpt',redirect_uri:env.OAUTH_REDIRECT,code_challenge_method:'S256',code_challenge:challenge,scope:'kinetica offline_access',state:'test',owner_code:env.OWNER_CODE});
+ const formQuery=new URLSearchParams(form);formQuery.delete('owner_code');
+ const authPage=await fetch('/authorize?'+formQuery);assert.equal(authPage.status,200);assert.equal(authPage.headers.get('referrer-policy'),'same-origin');assert.match(await authPage.text(),/action="\/authorize"/);
+ assert.match(authPage.headers.get('content-security-policy'),/form-action 'self' https:\/\/chatgpt\.com;/);
+ for(const origin of ['null','https://evil.example',undefined])assert.equal((await fetch('/authorize',{method:'POST',headers:origin?{Origin:origin}:{},body:form})).status>=400,true);
+ const wrongCode=new URLSearchParams(form);wrongCode.set('owner_code','wrong');
+ assert.equal((await fetch('/authorize',{method:'POST',headers:{Origin:env.PUBLIC_URL},body:wrongCode})).status,403);
  const auth=await fetch('/authorize',{method:'POST',headers:{Origin:env.PUBLIC_URL},body:form});assert.equal(auth.status,303);const code=new URL(auth.headers.get('location')).searchParams.get('code');assert.ok(code);
  const grant=new URLSearchParams({grant_type:'authorization_code',client_id:'kinetica-chatgpt',code,redirect_uri:env.OAUTH_REDIRECT,code_verifier:verifier});
  const tok=await (await fetch('/token',{method:'POST',body:grant})).json();assert.ok(tok.access_token);assert.equal((await rpc(tok.access_token,'tools/list')).status,200);assert.equal((await fetch('/token',{method:'POST',body:grant})).status,400);

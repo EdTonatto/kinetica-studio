@@ -28,6 +28,11 @@ jobs:
             echo "::error::Configure Cloudflare deployment credentials in repository Actions secrets. Never paste in chat."
             exit 1
           }
+      - name: Verify OAuth browser login before publishing
+        run: |
+          npm --prefix ../local install --no-audit --no-fund
+          npm --prefix ../local exec -- playwright install --with-deps chromium
+          node ../../tests/oauth-browser.cjs
       - name: Build only (no upload)
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/kinetica-worker"
       - name: Migrate existing D1 and deploy Worker
