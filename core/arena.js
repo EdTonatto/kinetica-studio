@@ -42,6 +42,17 @@
     particles: true,
     zoom: false,
     respawn: true,
+    entryChallenge: false,
+    entryType: "Curva",
+    entryDifficulty: 25,
+    entryWidth: 2.5,
+    entryMin: 4,
+    entryMax: 10,
+    entryAssist: true,
+    entryGate: false,
+    entryRing: false,
+    entryBarriers: false,
+    entryStatic: false,
   };
   const keys = [
     "arena",
@@ -51,9 +62,16 @@
     "color",
     "power",
     "simulation",
+    "entry",
   ];
   function options(input = {}) {
     const c = { ...defaults, ...input };
+    if (!["Estreita", "Longa", "Curva", "Zigue-zague", "Deslocada"].includes(c.entryType) ||
+        !Number.isFinite(c.entryWidth) || c.entryWidth < 1.2 || c.entryWidth > 6 ||
+        !Number.isFinite(c.entryDifficulty) || c.entryDifficulty < 0 || c.entryDifficulty > 100 ||
+        !Number.isFinite(c.entryMin) || !Number.isFinite(c.entryMax) ||
+        c.entryMin < 0 || c.entryMax > 25 || c.entryMin > c.entryMax)
+      throw Error("Confira a dificuldade e a janela de entrada");
     if (
       typeof c.master !== "string" ||
       !c.locks ||
@@ -277,7 +295,7 @@
     if (!count) throw Error("Desenhe ou importe um contorno");
     const n = Math.min(210, Math.ceil(Math.sqrt((c.goal * 10000) / count)) + 4),
       w = n + 6,
-      h = w + 10,
+      h = w + 10 + (c.entryChallenge ? Math.max(16, Math.round(w * .25)) : 0),
       size = w * h;
     const grid = new Int16Array(size),
       mask = new Uint8Array(size),
@@ -450,6 +468,14 @@
           (_, j) => 0.5 + 0.68 * ((j + 0.5) / c.entries - 0.5),
         ),
       );
+    const entrances = [], entryRandom = K.random(seed(c, "entry"));
+    if (c.entryChallenge && c.entryType === "Deslocada" &&
+        components.length === 1 && points.length === 1 &&
+        !c.objects.some(o => o.kind === "Entrada") && !c.branches) {
+      const opts = components[0].filter(i => grid[i] === -1 && !mask[i+w] && grid[i-w] >= 0 &&
+        Math.abs(i%w-w/2)>w*.14 && Math.abs(i%w-w/2)<w*.35);
+      if (opts.length) points[0] = ((opts[Math.floor(entryRandom()*opts.length)]%w)-2.5)/n;
+    }
     for (const f of points) {
       const x = pos([f, 0]) % w;
       let p = x + (w - 1) * w;
@@ -459,8 +485,48 @@
         continue;
       }
       gates.push(p);
-      for (let j = -1; j <= 1; j++)
-        if (mask[p + j] && grid[p + j] === -1) grid[p + j] = 0;
+      const width = c.entryChallenge ? Math.max(1, Math.round(c.entryWidth * .64)) : 3;
+      const lo = -Math.floor((width-1)/2), hi = lo+width-1;
+      for (let j = lo; j <= hi; j++)
+        if (mask[p+j] && grid[p+j] === -1) grid[p+j] = 0;
+      if (!c.entryChallenge) continue;
+      const gx=p%w, gy=Math.floor(p/w), length=c.entryType==="Estreita"||c.entryType==="Deslocada"?0:
+        Math.max(5,Math.min(Math.round(w*.17),h-gy-12));
+      const sign=entryRandom()<.5?-1:1, path=new Set(), rim=new Set();
+      let prev=gx, end=gx;
+      for(let t=0;t<=length;t++){
+        let offset=0;
+        if(c.entryType==="Curva")offset=Math.round(sign*length*.11*Math.sin(t/Math.max(1,length)*Math.PI));
+        if(c.entryType==="Zigue-zague")offset=Math.round(sign*length*.12*Math.sin(t/Math.max(1,length)*2*Math.PI));
+        end=Math.max(2-lo,Math.min(w-3-hi,gx+offset));
+        for(let xx=Math.min(prev,end)+lo;xx<=Math.max(prev,end)+hi;xx++){
+          const i=(gy+t)*w+xx;
+          path.add(i);
+        }
+        prev=end;
+      }
+      for(const i of path)for(const d of [-1,1,-w,w]){
+        const j=i+d;
+        if(!path.has(j)&&!mask[j]&&Math.floor(j/w)>gy&&Math.floor(j/w)<=gy+length)rim.add(j);
+      }
+      for(const i of rim) if(grid[i]===0)grid[i]=-2;
+      for(const i of path) if(!mask[i]&&grid[i]<0)bad.add(i);
+      entrances.push({gate:p,x:end+(lo+hi+1)/2,y:gy+length+1,width});
+    }
+    if(c.entryChallenge){
+      if(c.entryStatic)for(const e of entrances){
+        // Keep an open central approach and use two offset deflectors.
+        for(const side of [-1,1])for(let j=0;j<4;j++){
+          const x=Math.round(e.x+side*(e.width+3+j)),y=e.y+3+Math.floor(j/2);
+          const p=y*w+x;
+          if(x>0&&x<w-1&&y<h-5&&!mask[p]&&grid[p]===0)grid[p]=-2;
+        }
+      }
+      // Exterior passages must be navigable from the paddle with all bricks solid.
+      const outside=new Set();
+      flood((h-4)*w+Math.floor(w/2),outside,i=>i>=0&&i<size&&
+        i%w>0&&i%w<w-1&&grid[i]===0);
+      for(const e of entrances)if(!outside.has(e.gate))bad.add(e.gate);
     }
     // Every carved passage must connect to an entry before any brick breaks.
     const open = new Set();
@@ -494,6 +560,7 @@
       w,
       h,
       gates,
+      entrances,
       bad,
       mask,
       total,

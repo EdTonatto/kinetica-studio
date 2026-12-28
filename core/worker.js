@@ -27,13 +27,18 @@ onmessage = ({ data: { config, seed } }) => {
         if (!s.orbs.length && !s.falls.length) break;
       }
       postMessage({ progress: i + 1 });
-      if (!s.done) continue;
+      if (!s.done || (c.entryChallenge && s.firstEntry===null)) continue;
       let duration = 3.5 + s.time,
         core = c;
       if (!c.frames && c.auto !== "Natural") {
         const factor = c.auto === "Adaptive" ? 1.35 : 2;
-        const lo = Math.max(c.min, 3.5 + s.time / factor),
+        let lo = Math.max(c.min, 3.5 + s.time / factor),
           hi = Math.min(c.max, 3.5 + s.time * factor);
+        if(c.entryChallenge){
+          // Entry occurs at ceil(firstEntry * output / frames) on replay.
+          lo=Math.max(lo,3.5+(c.entryMin-1)*s.clock/(s.firstEntry));
+          hi=Math.min(hi,3.5+(c.entryMax-1)*s.clock/(s.firstEntry));
+        }
         if (lo > hi) continue;
         duration = Math.max(lo, Math.min(hi, target));
         core = {
@@ -45,6 +50,8 @@ onmessage = ({ data: { config, seed } }) => {
       if (duration < c.min || duration > c.max) continue;
       const a = K.evaluate(id, { ...config, core });
       if (!a.valid || a.duration < c.min || a.duration > c.max) continue;
+      if(c.entryChallenge && (a.firstEntryTime===null ||
+        a.firstEntryTime<c.entryMin || a.firstEntryTime>c.entryMax))continue;
       a.penalty =
         Math.abs(a.duration - target) +
         Math.abs(duration - s.time - 3.5) * 0.15 +
@@ -56,7 +63,7 @@ onmessage = ({ data: { config, seed } }) => {
       found.push(a);
       if (found.length >= 5) break;
     }
-    postMessage({ found: found.sort((a, b) => a.penalty - b.penalty) });
+    postMessage({ found: found.sort((a, b) => a.penalty - b.penalty), error: !found.length && c.entryChallenge ? "Nenhuma partida concluída dentro da janela de entrada e duração. Ajuste a dificuldade, largura ou tempo." : undefined });
   } catch (e) {
     postMessage({ error: e.message });
   }

@@ -142,6 +142,15 @@ const CoreUI = (() => {
         const g = cv.getContext("2d");
         g.fillStyle = "#08111b";
         g.fillRect(0, 0, 640, 640);
+        if(cv!==board && c.entryChallenge) {
+          const z=620/Math.max(a.w,a.h);
+          paint(g,a,c,(640-z*a.w)/2,10,a.w*z);
+          const state={...a,config:{core:c},clock:0,orbs:[],obstacles:new Set()};
+          KineticaCore.updateObstacles(state);
+          g.fillStyle="#f6bd62";
+          for(const i of state.obstacles)g.fillRect((640-z*a.w)/2+(i%a.w)*z,10+Math.floor(i/a.w)*z,z,z);
+          continue;
+        }
         paint(
           g,
           a,
@@ -395,7 +404,7 @@ const CoreUI = (() => {
       if (lo != null) {
         input.min = lo;
         input.max = hi;
-        input.step = k === "rate" || obj === c.drops ? 0.01 : 1;
+        input.step = k === "entryWidth" ? 0.1 : k === "rate" || obj === c.drops ? 0.01 : 1;
       }
       if (input.type === "checkbox") input.checked = obj[k];
       else input.value = obj[k] ?? "";
@@ -449,6 +458,17 @@ const CoreUI = (() => {
         field("scale", "Escala %", null, 30, 100);
       }
       field("entries", "Entradas inferiores", null, 1, 10);
+      field("entryChallenge", "Entry Challenge", "checkbox");
+      if(c.entryChallenge){
+        field("entryType","Formato da entrada",["Estreita","Longa","Curva","Zigue-zague","Deslocada"]);
+        field("entryWidth","Largura (× diâmetro)",null,1.2,6);
+        field("entryGate","Portão deslizante","checkbox");
+        field("entryRing","Anel móvel na entrada","checkbox");
+        field("entryBarriers","Barreiras móveis","checkbox");
+        field("entryStatic","Defletores fixos","checkbox");
+        panel.append("A largura é arredondada à grade física.");
+        field("entrySeed","Seed da entrada","text");
+      }
       const file = document.createElement("input");
       file.type = "file";
       file.accept = "image/png,image/svg+xml,application/json";
@@ -559,6 +579,12 @@ const CoreUI = (() => {
     }
     if (page === 4) {
       field("auto", "Estratégia", ["Natural", "Adaptive", "Cinematic"]);
+      if(c.entryChallenge){
+        field("entryDifficulty","Dificuldade inicial %",null,0,100);
+        field("entryMin","Primeira entrada mínima (s)",null,0,25);
+        field("entryMax","Primeira entrada máxima (s)",null,0,25);
+        field("entryAssist","Assistência progressiva","checkbox");
+      }
       for (const [k, t] of [
         ["min", "Mínimo (s)"],
         ["target", "Preferido (s)"],
@@ -609,13 +635,17 @@ const CoreUI = (() => {
   }
   function render(g, w, h, s, theme, only) {
     const c = s.config.core,
-      z = (w / s.w) * (c.zoom ? 0.9 + (0.1 * s.totalCuts) / s.total : 0.97);
+      z = (c.entryChallenge?Math.min(w / s.w,h/(s.h+s.w*.32)):w/s.w) * (c.zoom ? 0.9 + (0.1 * s.totalCuts) / s.total : 0.97);
     g.save();
     g.fillStyle = theme.background;
     g.fillRect(0, 0, w, h);
     g.translate((w - z * s.w) / 2, (h - z * s.h) / 2);
     paint(g, s, c, 0, 0, z * s.w);
     g.scale(z, z);
+    if(s.obstacles){
+      g.fillStyle="#f6bd62";
+      for(const i of s.obstacles)g.fillRect(i%s.w,Math.floor(i/s.w),1,1);
+    }
     const label = (t, x, y, size, color) => {
       g.fillStyle =
         KineticaThemes.luminance(theme.background) > 145 && y < 0

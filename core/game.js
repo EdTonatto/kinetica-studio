@@ -46,7 +46,12 @@
       pierce: 0,
       bomb: 0,
       last: 0,
+      entrySerial: 0,
+      firstEntry: null,
+      firstEntryTick: null,
+      obstacles: new Set(),
     };
+    if(c.entryChallenge) updateObstacles(s);
     for (let i = 0; i < c.initial; i++) launch(s);
     return s;
   }
@@ -55,13 +60,76 @@
       s.seed + "/" + A.seed(s.config.core, "simulation") + "/" + s.serial++,
     )();
   }
+  function entryRandom(s) {
+    return K.random(s.seed + "/" + A.seed(s.config.core, "entry") + "/" + s.entrySerial++)();
+  }
+  function aimEntry(s,gate,x,y,base) {
+    const c=s.config.core;
+    if(!c.entryChallenge) return base;
+    const e=s.entrances.find(e=>e.gate===gate);
+    const target=Math.atan2(e.x-x,y-e.y);
+    const assist=c.entryAssist?Math.max(.04,1-s.clock/(60*Math.max(5,c.entryMax))):1;
+    const error=s.firstEntry!==null ? .10 : (.10+c.entryDifficulty*.009)*assist;
+    return Math.max(-1.35,Math.min(1.35,target+(entryRandom(s)-.5)*error));
+  }
+  function recordEntry(s,b,d) {
+    if(!s.config.core.entryChallenge||s.firstEntry!==null)return;
+    const steps=Math.max(1,Math.ceil(d/.2));
+    for(let i=0;i<=steps;i++){
+      const x=Math.floor(b.x+b.v*d*i/steps), y=Math.floor(b.y+b.u*d*i/steps),p=y*s.w+x;
+      if(x>=0&&x<s.w&&s.mask[p]&&s.grid[p]===0){
+        s.firstEntry=s.clock;s.firstEntryTick=s.tick;return;
+      }
+    }
+  }
+  // Moving indestructible obstacles occupy the same collision grid as walls.
+  // If a moving obstacle would overlap a ball, hold its previous position.
+  function updateObstacles(s) {
+    const c=s.config.core;
+    if(!c.entryChallenge||!(c.entryGate||c.entryRing||c.entryBarriers))return;
+    const next=new Set(), phase=K.random(A.seed(c,"entry"))()*Math.PI*2, t=s.clock/60;
+    const put=(x,y)=>{
+      x=Math.round(x);y=Math.round(y);
+      const p=y*s.w+x;
+      if(x>0&&x<s.w-1&&y>0&&y<s.h-5&&!s.mask[p]&&s.grid[p]===0)next.add(p);
+    };
+    for(const e of s.entrances){
+      const available=s.h-5-e.y;
+      if(c.entryGate){
+        const center=e.x+5*Math.sin(t*2.4+phase);
+        for(let j=-2;j<=2;j++)put(center+j,e.y+2);
+      }
+      if(c.entryRing&&available>=9){
+        const r=Math.min(4,Math.floor((available-1)/2));
+        const cy=e.y+r+1, gap=t*1.8+phase;
+        for(let j=0;j<96;j++){
+          const a=j*Math.PI/48;
+          if(Math.abs(Math.atan2(Math.sin(a-gap),Math.cos(a-gap)))>.65)
+            put(e.x+r*Math.cos(a),cy+r*Math.sin(a));
+        }
+      }
+      if(c.entryBarriers){
+        for(let j=0;j<2;j++){
+          const center=e.x+(j?1:-1)*(5+3*Math.sin(t*1.5+j+phase));
+          for(let i=-2;i<=2;i++)put(center+i,e.y+4+j*4);
+        }
+      }
+    }
+    for(const b of s.orbs){
+      for(let y=Math.floor(b.y-R);y<=Math.floor(b.y+R);y++)
+        for(let x=Math.floor(b.x-R);x<=Math.floor(b.x+R);x++)
+          if(next.has(y*s.w+x))return;
+    }
+    s.obstacles=next;
+  }
   function launch(s) {
     const g = s.gates[s.serial % s.gates.length],
       x = (g % s.w) + 0.5,
       y = s.h - 3;
-    const theta =
+    let theta =
       Math.atan2(x - s.paddle, y - Math.floor(g / s.w)) +
       (random(s) - 0.5) * 0.05;
+    theta=aimEntry(s,g,s.paddle,y,theta);
     s.orbs.push({
       x: s.paddle,
       y: y - 0.5,
@@ -198,7 +266,7 @@
           x++
         ) {
           const i = y * w + x;
-          if (x >= 0 && x < w && y >= 0 && !grid[i]) continue;
+          if (x >= 0 && x < w && y >= 0 && !grid[i] && !s.obstacles.has(i)) continue;
           const z = contact(b, x, y, best);
           if (z) {
             [best, nx, ny] = z;
@@ -212,6 +280,7 @@
         tp <= best &&
         Math.abs(b.x + tp * b.v - s.paddle) <= s.span / 2
       ) {
+        recordEntry(s,b,tp);
         b.x += tp * b.v;
         b.y = h - 3 - R;
         let gate = s.gates[Math.floor(random(s) * s.gates.length)];
@@ -229,15 +298,17 @@
           (gate % w) + 0.5 - b.x,
           b.y - Math.floor(gate / w),
         );
-        const a =
+        let a =
           target +
           (random(s) - 0.5) * 0.12 +
           ((b.x - s.paddle) / s.span) * 0.08;
+        a=aimEntry(s,gate,b.x,b.y,a);
         b.u = -Math.cos(a);
         b.v = Math.sin(a);
         dist -= tp;
         continue;
       }
+      recordEntry(s,b,best);
       b.x += best * b.v;
       b.y += best * b.u;
       dist -= best;
@@ -261,6 +332,7 @@
     const c = s.config.core,
       { w, h } = s;
     s.clock++;
+    updateObstacles(s);
     const dist = (w * (s.speed > s.clock ? 1.5 : 1)) / 300;
     let min = Infinity,
       aim = s.paddle;
@@ -307,9 +379,17 @@
       }
       return f.y < h;
     });
-    if (!s.orbs.length && c.respawn && !s.done) launch(s);
+    if (!s.orbs.length && c.respawn && !s.done) {
+      if(c.entryChallenge) {
+        const e=s.entrances[s.serial%s.entrances.length];
+        const delta=(e.x-s.paddle);
+        s.paddle+=Math.max(-w/30,Math.min(w/30,delta));
+        launch(s);
+      }else launch(s);
+    }
     // Stagnation recovery uses a physical serve from the paddle, never a brick edit.
     if (
+      (!c.entryChallenge || s.firstEntry!==null) &&
       s.clock - s.last > 240 &&
       c.auto !== "Natural" &&
       c.respawn &&
@@ -337,6 +417,7 @@
     create,
     step,
     contact,
+    updateObstacles,
     collide,
     score: (s) => s.totalCuts,
     label: (s) => String(s.total - s.totalCuts),

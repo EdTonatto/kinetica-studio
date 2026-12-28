@@ -115,3 +115,37 @@ for (const shape of ["Círculo", "Quadrado", "Hexágono"]) {
     assert.equal(a.total, count);
   }
 }
+
+// The entry planner must accept only complete physical replays in both windows.
+const fs = require("node:fs"), vm = require("node:vm");
+function plan(core) {
+  let result;
+  const ctx = {
+    importScripts() {}, KineticaModes: K, CoreArena: A,
+    postMessage(m) { if (m.found || m.error) result = m; },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(require.resolve("../core/worker.js"),"utf8"),ctx);
+  ctx.onmessage({data:{config:K.options({mode:"core",core:{entryChallenge:true,...core}})}});
+  return result;
+}
+for(const core of [
+  ...["Estreita","Longa","Curva","Zigue-zague","Deslocada"].map(entryType=>({entryType})),
+  {entryGate:true},{entryRing:true},{entryBarriers:true},{entryStatic:true},
+]) {
+  const result = plan(core);
+  assert.ok(result.found?.length, JSON.stringify(core));
+  for(const a of result.found) {
+    assert.ok(a.firstEntryTime>=4 && a.firstEntryTime<=10);
+    assert.ok(a.duration>=30 && a.duration<=100);
+    const s=K.seek(a.seed,a.config,a.battleTime);
+    assert.ok(s.done && s.totalCuts===s.total);
+    assert.equal(K.INTRO+s.firstEntryTick*K.DT,a.firstEntryTime);
+    assert.equal(K.evaluate(a.seed,a.config).firstEntryTime,a.firstEntryTime);
+  }
+}
+assert.equal(plan({entryMin:0,entryMax:0,tries:2}).found.length,0);
+const challengeArena=arena({entryChallenge:true,entryType:"Curva"});
+assert.ok(challengeArena.valid);
+assert.equal(challengeArena.total,arena({}).total);
+console.log("Entry Challenge: five geometries, four obstacles, selected completed replays and entry window");
