@@ -1,0 +1,14 @@
+name = "kinetica-mcp"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+[vars]
+# Substitute exact URL after Workers subdomain is known.
+PUBLIC_URL = "https://kinetica-mcp.YOUR-SUBDOMAIN.workers.dev"
+OAUTH_REDIRECT = "https://chatgpt.com/connector_platform_oauth_redirect"
+[[d1_databases]]
+binding = "DB"
+database_name = "kinetica-mcp"
+database_id = "REPLACE_WITH_D1_ID"
+migrations_dir = "migrations"
+# Use exclusively Workers Free; no paid bindings, no media upload route.

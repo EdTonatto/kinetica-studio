@@ -53,3 +53,15 @@ jobs:
       - if: runner.os == 'macOS'
         run: npx playwright install chromium webkit
       - run: node tests/browser.cjs
+  local-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm --prefix automation/local install --no-audit --no-fund
+      - run: npm --prefix automation/local exec -- playwright install --with-deps chromium
+      - run: node tests/automation-browser.cjs

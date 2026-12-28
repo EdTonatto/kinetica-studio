@@ -1,0 +1,7 @@
+node_modules/
+.dev.vars
+.wrangler/
+automation/cloud/wrangler.toml
+automation/local/config.json
+automation/local/library/
+*.partial

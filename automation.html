@@ -1,0 +1,37 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinetica · Automação</title>
+<style>body{margin:auto;max-width:1000px;padding:24px;background:#08111b;color:#e2edf4;font:15px system-ui}a{color:#6ee7d5}h1{font-size:30px}h2{font-size:20px}p,small{color:#a5baca}section{border:1px solid #294355;background:#101e2c;padding:18px;margin:16px 0;border-radius:14px}input,textarea,button,select{font:inherit;color:#e2edf4;background:#08111b;border:1px solid #35536a;border-radius:7px;padding:10px;box-sizing:border-box}textarea{width:100%;min-height:170px;resize:vertical;font:13px monospace}button{background:#14544e;cursor:pointer}button:disabled{opacity:.45}label{display:block;margin:8px 0}article{border-bottom:1px solid #294355;padding:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}article div{flex:1;min-width:200px}progress{width:100%;accent-color:#52bcb1}.flex{display:flex;gap:10px;flex-wrap:wrap}.flex input{flex:1;min-width:160px}</style>
+<a href="./index.html">← Studio manual</a><h1>Automação Kinetica</h1><p>O Studio manual continua independente. O Cloudflare guarda apenas tarefas e metadados; o PC renderiza e armazena os vídeos.</p>
+<section><h2>Conexão</h2><div class="flex"><input id="url" type="url" placeholder="https://kinetica-mcp....workers.dev" aria-label="URL do Worker"><input id="key" type="password" placeholder="Token administrativo" aria-label="Token administrativo"><button id="connect">Conectar</button></div><p id="status" role="status">Desconectado</p><div id="workers"></div><p>Biblioteca no PC: <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener">abrir biblioteca local</a>. Acesso remoto opcional pelo URL do seu Tunnel autenticado.</p></section>
+<section><h2>Criar lote</h2><p>Até 20 configurações. Cada vídeo terá sua própria seed e tarefa. Para seed automática, omita o campo seed.</p>
+<textarea id="spec" spellcheck="false" aria-label="Configurações JSON">[
+  {
+    "engine": "ring",
+    "min": 30,
+    "max": 90,
+    "attempts": 30,
+    "config": { "arenaShape": "hexagonal" },
+    "theme": { "background": "#08111b", "border": "#52bcb1", "fill": "#0a1420" },
+    "resolution": 1080,
+    "fps": 30,
+    "audio": "asmr",
+    "format": "mp4"
+  }
+]</textarea><div class="flex"><button id="submit" disabled>Enfileirar lote</button><button id="refresh" disabled>Atualizar</button></div><p id="submission" role="status"></p></section>
+<section><h2>Fila e progresso</h2><div id="jobs">Conecte-se para consultar.</div></section>
+<section><h2>Biblioteca sincronizada</h2><div id="library">Conecte-se para consultar metadados.</div></section>
+<script type="module">
+const $=id=>document.getElementById(id);let token='',base='',interval,pending=null;
+try{$('url').value=localStorage.getItem('kinetica.cloud.url')||''}catch{}
+async function api(tool,args={}){const r=await fetch(base+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({tool,args}),cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(data.error||'HTTP '+r.status);return data}
+function label(text,tag='div'){const el=document.createElement(tag);el.textContent=text;return el}
+async function refresh(){try{
+ const [jobs,library,workers]=await Promise.all([api('list_jobs'),api('list_library'),api('worker_status')]);$('status').textContent='Conectado';$('workers').replaceChildren(...workers.map(w=>label(w.id+' · '+(w.online?'Online':'Offline')+' · '+new Date(w.lastSeen).toLocaleString())));
+ if(!workers.length)$('workers').textContent='Nenhum worker conectado.';
+ $('jobs').replaceChildren(...jobs.map(j=>{const a=document.createElement('article'),info=document.createElement('div');info.append(label((j.spec.title||j.spec.engine)+' · '+j.status+' · '+j.progress+'%','strong'),label(j.id+' · '+j.phase+(j.error?' · '+j.error:''),'small'));const p=document.createElement('progress');p.max=100;p.value=j.progress;info.append(p);if(j.result?.candidates){for(const c of j.result.candidates)info.append(label(c.seed+' · '+c.duration.toFixed(1)+' s','small'))}else if(j.result?.seed)info.append(label('Seed selecionada: '+j.result.seed,'small'));a.append(info);const tool=['running','queued'].includes(j.status)?'cancel_job':['failed','cancelled'].includes(j.status)?'retry_job':null;if(tool){const b=label(tool==='cancel_job'?'Cancelar':'Tentar novamente','button');b.onclick=async()=>{if(!confirm(b.textContent+' esta tarefa?'))return;try{await api(tool,{id:j.id});await refresh()}catch(e){$('status').textContent=e.message}};a.append(b)}return a}));
+ if(!jobs.length)$('jobs').textContent='Fila vazia.';
+ $('library').replaceChildren(...library.map(x=>{const a=document.createElement('article');a.append(label((x.title||x.engine||x.id)+' · '+x.duration.toFixed(1)+' s · '+x.format+' · '+x.workerId,'strong'),label('Seed: '+(x.seed||'não informada')+' · '+Math.round(x.size/1048576)+' MB','small'));return a}));if(!library.length)$('library').textContent='Nenhum metadado sincronizado.';
+ }catch(e){$('status').textContent='Falha: '+e.message;throw e}}
+$('connect').onclick=async()=>{try{clearInterval(interval);$('submit').disabled=$('refresh').disabled=true;const u=new URL($('url').value);if(u.protocol!=='https:'||u.pathname!=='/'||u.username||u.password||u.search||u.hash)throw Error('Use apenas a origem HTTPS do Cloudflare Worker');base=u.origin;token=$('key').value;$('key').value='';await refresh();try{localStorage.setItem('kinetica.cloud.url',base)}catch{}$('submit').disabled=$('refresh').disabled=false;interval=setInterval(()=>refresh().catch(()=>{}),30000)}catch(e){$('status').textContent=e.message}};
+$('refresh').onclick=()=>refresh().catch(()=>{});
+$('submit').onclick=async()=>{try{const specs=JSON.parse($('spec').value),payload=JSON.stringify(specs);if(!Array.isArray(specs)||specs.length<1||specs.length>20)throw Error('Envie 1 a 20 configurações');if(!pending||pending.payload!==payload)pending={payload,key:crypto.randomUUID()};$('submit').disabled=true;const jobs=await api('generate_batch',{requestKey:pending.key,specs});$('submission').textContent=jobs.length+' tarefas enfileiradas.';pending=null;await refresh()}catch(e){$('submission').textContent=e.message+' (repetir a mesma configuração usa a mesma chave enquanto a aba estiver aberta)'}finally{$('submit').disabled=false}};
+</script></html>

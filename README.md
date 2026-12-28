@@ -145,3 +145,7 @@ Os presets procedural e aleatório usam a seed (no Core Break, a seed independen
 O formato e a rotação são parte da configuração validada, não apenas do desenho: pré-simulação, timeline, capa e exportação compartilham o mesmo estado. Seeds com formatos novos usam o prefixo `AG:` (Frontier mantém `TW:`, Core Break mantém `CB:`); as seeds antigas e os formatos padrão continuam funcionando. A busca só aceita partidas concluídas dentro da duração escolhida e pode não encontrar uma seed para combinações extremas. O contorno vertical mantém a proporção 9:16, sem modificar a resolução do vídeo.
 
 Teste: `node tests/global-arena.test.cjs`.
+
+## Automação MCP (opcional)
+
+O modo manual do navegador continua completamente independente. Em **Automação**, conecte o serviço pessoal Cloudflare Workers Free + D1 Free para enfileirar geração, executar buscas de seeds e consultar metadados. A execução e os vídeos ficam no worker local; nenhum armazenamento de mídia na nuvem. Consulte [instalação, autenticação, deploy, testes e limitações](docs/MCP-DEPLOY.md).

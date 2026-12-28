@@ -718,6 +718,11 @@ const CoreUI = (() => {
   }
   return {
     render,
+    rasterizeText(v) {
+      const previous=c;
+      try { c=structuredClone(v);textMask();return structuredClone(c); }
+      finally { c=previous; }
+    },
     get: () => c,
     set(v) {
       c = structuredClone(v);
