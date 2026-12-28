@@ -48,7 +48,6 @@
     "wall",
     "corridor",
     "maze",
-    "block",
     "color",
     "power",
     "simulation",
@@ -486,15 +485,9 @@
       )
         bad.add(p);
     }
-    const ids = [];
-    for (let i = 0; i < size; i++) if (grid[i] > 0) ids.push(i);
-    const rand = K.random(seed(c, "block"));
-    while (ids.length > c.goal) {
-      const j = Math.floor(rand() * ids.length);
-      grid[ids[j]] = 0;
-      ids[j] = ids.at(-1);
-      ids.pop();
-    }
+    // The target sets grid density. Only the geometry may carve empty cells.
+    let total = 0;
+    for (const cell of grid) if (cell > 0) total++;
     return {
       grid,
       n,
@@ -503,8 +496,8 @@
       gates,
       bad,
       mask,
-      total: ids.length,
-      valid: !!gates.length && !!ids.length && !bad.size,
+      total,
+      valid: !!gates.length && total > 0 && !bad.size,
     };
   }
   const api = { options, build, structures, keys, seed, defaults };

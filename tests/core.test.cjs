@@ -101,3 +101,17 @@ const pair = [
 G.collide(pair);
 assert.ok(pair[0].u < 0 && pair[1].u > 0);
 assert.ok(Math.abs(pair.reduce((a, b) => a + b.speed ** 2, 0) - 2) < 1e-9);
+
+// Every interior cell outside the entrance is a brick before the first hit.
+for (const shape of ["Círculo", "Quadrado", "Hexágono"]) {
+  for (const goal of [500, 3000, 10000]) {
+    const a = arena({ shape, goal, hp: 2 });
+    let count = 0;
+    a.grid.forEach((v, i) => {
+      if (!a.mask[i] || v < 0 || a.gates.some(g => Math.abs(g - i) <= 1)) return;
+      assert.equal(v, 2, shape + " empty cell " + i);
+      count++;
+    });
+    assert.equal(a.total, count);
+  }
+}

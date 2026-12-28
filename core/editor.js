@@ -533,7 +533,7 @@ const CoreUI = (() => {
       });
     }
     if (page === 2) {
-      field("goal", "Máx. blocos", null, 50, 10000);
+      field("goal", "Blocos (aprox.)", null, 50, 10000);
       field("hp", "Resistência", null, 1, 10);
       field("palette", "Paleta", [
         "Gradiente",
