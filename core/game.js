@@ -140,6 +140,44 @@
       }
     }
   }
+  // Equal masses exchange the normal component. Store speed separately
+  // because contact() takes a unit vector and a distance.
+  function collide(orbs) {
+    const bins = new Map();
+    for (const a of orbs) {
+      const x = Math.floor(a.x),
+        y = Math.floor(a.y);
+      for (let i = x - 1; i <= x + 1; i++)
+        for (let j = y - 1; j <= y + 1; j++) {
+          const list = bins.get(i + 1024 * j);
+          if (!list) continue;
+          for (const b of list) {
+            const dx = a.x - b.x,
+              dy = a.y - b.y,
+              d2 = dx * dx + dy * dy;
+            if (!d2 || d2 >= 4 * R * R) continue;
+            const av = a.v * (a.speed ?? 1),
+              au = a.u * (a.speed ?? 1),
+              bv = b.v * (b.speed ?? 1),
+              bu = b.u * (b.speed ?? 1);
+            const k = ((av - bv) * dx + (au - bu) * dy) / d2;
+            if (k >= 0) continue;
+            function set(o, v, u) {
+              o.speed = Math.hypot(v, u);
+              if (o.speed) {
+                o.v = v / o.speed;
+                o.u = u / o.speed;
+              }
+            }
+            set(a, av - k * dx, au - k * dy);
+            set(b, bv + k * dx, bu + k * dy);
+          }
+        }
+      const key = x + 1024 * y;
+      if (!bins.has(key)) bins.set(key, []);
+      bins.get(key).push(a);
+    }
+  }
   function move(s, b, dist) {
     const { grid, w, h } = s;
     for (let j = 0; j < 16 && dist > 1e-7; j++) {
@@ -176,7 +214,17 @@
       ) {
         b.x += tp * b.v;
         b.y = h - 3 - R;
-        const gate = s.gates[Math.floor(random(s) * s.gates.length)];
+        let gate = s.gates[Math.floor(random(s) * s.gates.length)];
+        if (s.gates.length > 1 && s.totalCuts > s.total * 0.8) {
+          const brick = s.grid.findIndex((v) => v > 0);
+          if (brick >= 0)
+            for (const g of s.gates)
+              if (
+                Math.abs((g % w) - (brick % w)) <
+                Math.abs((gate % w) - (brick % w))
+              )
+                gate = g;
+        }
         const target = Math.atan2(
           (gate % w) + 0.5 - b.x,
           b.y - Math.floor(gate / w),
@@ -237,22 +285,10 @@
     );
     for (let i = s.orbs.length - 1; i >= 0 && !s.done; i--) {
       const b = s.orbs[i];
-      move(s, b, dist);
+      move(s, b, dist * (b.speed ?? 1));
       if (b.y > h) s.orbs.splice(i, 1);
     }
-    if (c.collide)
-      for (let i = 0; i < s.orbs.length; i++)
-        for (let j = 0; j < i; j++) {
-          const a = s.orbs[i],
-            b = s.orbs[j],
-            x = a.x - b.x,
-            y = a.y - b.y;
-          if (
-            x * x + y * y < 4 * R * R &&
-            (a.v - b.v) * x + (a.u - b.u) * y < 0
-          )
-            [a.v, a.u, b.v, b.u] = [b.v, b.u, a.v, a.u];
-        }
+    if (c.collide) collide(s.orbs);
     s.falls = s.falls.filter((f) => {
       f.y += w / 330;
       if (s.magnet > s.clock) f.x += (s.paddle - f.x) * 0.12;
@@ -301,6 +337,7 @@
     create,
     step,
     contact,
+    collide,
     score: (s) => s.totalCuts,
     label: (s) => String(s.total - s.totalCuts),
     max: (s) => s.total,

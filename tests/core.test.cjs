@@ -94,3 +94,10 @@ for (const core of [
 console.log(
   "Core Break: geometry, completed games, audio, deterministic replay at 30/60/100 s",
 );
+const pair = [
+  { x: 1, y: 1, v: 1, u: 0 },
+  { x: 1.4, y: 1.3, v: -1, u: 0 },
+];
+G.collide(pair);
+assert.ok(pair[0].u < 0 && pair[1].u > 0);
+assert.ok(Math.abs(pair.reduce((a, b) => a + b.speed ** 2, 0) - 2) < 1e-9);
