@@ -1,5 +1,5 @@
 {
-  "cloudUrl": "https://kinetica-mcp.YOUR-SUBDOMAIN.workers.dev",
+  "cloudUrl": "https://kinetica-mcp.edtonatto.workers.dev",
   "workerId": "pc-kinetica",
   "workerToken": "REPLACE_WITH_WEBSERVICE_WORKER_SECRET",
   "libraryToken": "GENERATE_DIFFERENT_32_BYTE_SECRET",

@@ -13,33 +13,41 @@ Base auditada: commit `b8721fcde215ba4807453aab3b3cd5ab28f4b5a5`. O site origina
 
 ## 1. Cloudflare — intervenção do proprietário
 
-Não coloque segredos na conversa, GitHub ou arquivos publicados. Confirme no painel que a conta está em **Workers Free**, sem plano pago. Crie/ative seu subdomínio workers.dev e um banco D1 chamado `kinetica-mcp` (Storage & databases > D1). Copie o Database ID.
+O banco D1 `kinetica-mcp` e o subdomínio `edtonatto.workers.dev` já foram provisionados pelo proprietário. O arquivo `automation/cloud/wrangler.toml` está vinculado ao Database ID informado; o identificador de recurso integra a configuração, mas não concede acesso ao banco. O endereço de produção será **https://kinetica-mcp.edtonatto.workers.dev**. Não crie outro banco, não altere o outro Worker da sua conta e confirme que o plano continua **Workers Free**.
 
-No terminal de um computador com Node instalado, a partir do repositório:
+Não coloque segredos na conversa ou em commits. Use a tela de secrets do Cloudflare, um gerenciador de senhas ou GitHub Actions Secrets exclusivamente para credenciais de deploy.
+
+### Opção A — publicar em um terminal (mais simples; não precisa de token de API no GitHub)
+
+No repositório atualizado, com Node.js instalado:
+
 ```sh
 cd automation/cloud
-npx wrangler login
-# Se não criou no painel:
-npx wrangler d1 create kinetica-mcp
-# Copie o exemplo para wrangler.toml e ajuste database_id e PUBLIC_URL.
+npx --yes wrangler@4 login
+npx --yes wrangler@4 d1 migrations apply DB --remote
+npx --yes wrangler@4 deploy
+npx --yes wrangler@4 secret put ADMIN_TOKEN
+npx --yes wrangler@4 secret put WORKER_TOKEN
+npx --yes wrangler@4 secret put OWNER_CODE
 ```
-Windows PowerShell: `Copy-Item wrangler.example.toml wrangler.toml`. Linux/macOS: `cp wrangler.example.toml wrangler.toml`.
 
-Edite `wrangler.toml`: database_id verdadeiro, PUBLIC_URL igual à origem HTTPS do Worker (sem /mcp). O arquivo real é ignorado pelo git. O callback OAuth padrão é o estável do ChatGPT; se ChatGPT mostrar outro callback no painel, substitua OAUTH_REDIRECT pelo URL HTTPS **exato** do ChatGPT antes de religar. Use somente callback da plataforma.
+O login abre o Cloudflare para autorização pessoal. Se pedir escolher conta, use a conta do subdomínio `edtonatto.workers.dev`. As migrações são versionadas e executadas no banco já criado, não em outro banco. Não repita a etapa de gerar segredos se quiser preservar os existentes.
 
-```sh
-npx wrangler d1 migrations apply kinetica-mcp --remote
-npx wrangler deploy
-npx wrangler secret put ADMIN_TOKEN
-npx wrangler secret put WORKER_TOKEN
-npx wrangler secret put OWNER_CODE
-```
+### Opção B — deploy manual pelo GitHub Actions
+
+Foi incluído o workflow [Kinetica MCP deploy (Cloudflare Free)](https://github.com/EdTonatto/kinetica-studio/actions/workflows/kinetica-mcp-deploy.yml). Ele só roda por acionamento manual na main, usa o banco existente, valida o bundle antes de publicar e não cria recursos de armazenamento. Para habilitar, crie um API token Cloudflare com permissões de editar Workers Scripts e D1, restrito à sua conta (no painel atual, use as permissões equivalentes a Editor de Workers e D1). Em Settings > Secrets and variables > Actions do repositório, guarde `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` como repository secrets. Nunca informe o token por chat ou no commit. Em Actions, abra o workflow e use Run workflow na main. Configure os três runtime secrets no Cloudflare, em Worker > Settings > Variables and Secrets, tipo Secret. O deploy não depende deste workflow se optar pelo terminal.
+
+### Opção C — integração Git do próprio Cloudflare (opcional)
+
+Crie o Worker via Workers & Pages > Create application > GitHub, selecione o repositório `edtonatto/kinetica-studio` e branch `main`. Nome: `kinetica-mcp`; diretório raiz: `automation/cloud`. Deploy command: `npx --yes wrangler@4 d1 migrations apply DB --remote && npx --yes wrangler@4 deploy`. O token de build deve ter acesso ao Workers Scripts e D1. Não conecte o GitHub Pages ao Cloudflare nem use Pages/Assets na configuração desse Worker. Desative preview builds e configure os runtime secrets após o primeiro deploy. Se o Cloudflare solicitar upgrade, cancele e use a opção A.
+
+O callback OAuth padrão é o estável do ChatGPT; se ChatGPT mostrar outro callback no painel, substitua OAUTH_REDIRECT pelo URL HTTPS **exato** do ChatGPT antes de religar. Use somente callback da plataforma.
 
 Cada segredo independentemente aleatório, de pelo menos 32 caracteres. Gere cada um no seu PC:
 ```sh
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
-ADMIN_TOKEN: para dashboard e teste administrativo; WORKER_TOKEN: só para endpoints do worker; OWNER_CODE: autorização humana no fluxo OAuth. Guarde-os em gerenciador de senhas. Nenhum token deve ser colocado em URL. Não reutilize tokens entre papéis. Verifique `https://<worker>/health`; deve mostrar `ok:true` após configurar segredos.
+ADMIN_TOKEN: para dashboard e teste administrativo; WORKER_TOKEN: só para endpoints do worker; OWNER_CODE: autorização humana no fluxo OAuth. Guarde-os em gerenciador de senhas. Nenhum token deve ser colocado em URL. Não reutilize tokens entre papéis. Verifique `https://kinetica-mcp.edtonatto.workers.dev/health`; deve mostrar `ok:true` após configurar segredos.
 
 Cloudflare Free atualmente limita Workers a 100 mil requisições/dia e D1 a 5 milhões de linhas lidas/100 mil escritas por dia, 500 MB por banco e 5 GB por conta. Um PC em polling inativo de 15 s usa cerca de 5.760 claims/dia + 1.440 heartbeats/dia, além das requisições de trabalho. Consulte o painel de uso; não faça upgrade quando atingir limite. O worker retenta em falhas, e o modo manual continua funcionando.
 
@@ -77,7 +85,7 @@ Um objeto pode usar `"action":"select"` para pesquisar seeds sem produzir vídeo
 
 ## 4. Conectar ChatGPT
 
-URL remota: `https://<worker>/mcp`. Em Configurações > Apps > Criar, ou na seção Plugins > adicionar servidor MCP customizado (o caminho depende da interface/conta), configure OAuth, URL, e DCR quando solicitado. Se exigir cliente pré-registrado, client ID `kinetica-chatgpt`, método de autenticação no token endpoint `none` (PKCE), endpoints `/authorize`, `/token`, `/register`. Descoberta RFC 9728/RFC 8414 está publicada. Durante a autorização digite OWNER_CODE **somente na página HTTPS do seu Worker**. Autorize e confirme as ferramentas. Se callback não corresponder ao OAUTH_REDIRECT, ajuste a configuração, redeploy e tente novamente.
+URL remota: `https://kinetica-mcp.edtonatto.workers.dev/mcp`. Em Configurações > Apps > Criar, ou na seção Plugins > adicionar servidor MCP customizado (o caminho depende da interface/conta), configure OAuth, URL, e DCR quando solicitado. Se exigir cliente pré-registrado, client ID `kinetica-chatgpt`, método de autenticação no token endpoint `none` (PKCE), endpoints `/authorize`, `/token`, `/register`. Descoberta RFC 9728/RFC 8414 está publicada. Durante a autorização digite OWNER_CODE **somente na página HTTPS do seu Worker**. Autorize e confirme as ferramentas. Se callback não corresponder ao OAUTH_REDIRECT, ajuste a configuração, redeploy e tente novamente.
 
 Ferramentas: list_engines, get_engine_schema, select_seeds, generate_video, generate_batch, list_jobs, get_job, cancel_job, retry_job, regenerate_video, list_library, worker_status. Use IDs e chaves idempotentes; respostas são metadados, não vídeo. Exemplo: "Pesquise 5 seeds de Ring Escape hexagonal, 30–45 s, cores X/Y; depois enfileire a melhor para MP4 1080×1920 60fps". O ChatGPT pode chamar select_seeds, acompanhar get_job e enviar generate_video com seed/config escolhidos. Não é preciso o PC estar online para enfileirar.
 
@@ -105,7 +113,7 @@ Não é necessário ao MCP nem à geração. Para acessar os vídeos remotamente
 - Rodar `for f in tests/*.test.cjs; do node "$f" || exit 1; done` no Linux. Node 22.13+ (node:sqlite) e FFmpeg necessários.
 - `npm --prefix automation/local install`, `npm --prefix automation/local exec -- playwright install chromium`, `node tests/automation-browser.cjs`: busca real, render completo e inspeção de mídia. CI adiciona job Linux separado e preserva toda matriz original.
 - `node tests/browser.cjs`: teste manual/browser pré-existente com Playwright no repo e browsers instalados.
-- Cloud D1/Workers e ChatGPT precisam de teste de aceitação após provisionamento. O SQLite local exercita queries e autenticação, não substitui teste real de Cloudflare. O ambiente desta implementação não possui binário Chromium executável, logo o teste headless completo está automatizado no CI, mas não deve ser declarado aprovado até a execução real.
+- Cloud D1/Workers e ChatGPT precisam de teste de aceitação após provisionamento. O SQLite local exercita queries e autenticação, não substitui teste real de Cloudflare. O teste headless real e a matriz de browsers do PR #2 passaram no GitHub Actions. O job cloud-worker também valida o bundle Wrangler e exercita D1 local no runtime Workers, sem tocar o banco remoto; consulte o resultado da execução mais recente antes do deploy.
 - Automação suporta ASMR ou sem áudio; Real Music, Kinetic Music, importações de música e capas continuam no editor manual. A configuração de Core remoto inclui tipografia e geometria com rasterização local; máscaras de imagem/arte e desenho livre com imagem importada ficam no fluxo manual para não enviar mídia à nuvem. O replay exato da tipografia fica no disco e depende da fonte instalada no PC. O painel de automação usa JSON nativo e respeita os limites do contrato; não é uma cópia do editor.
 - Biblioteca unificada por importação explícita de vídeos manuais já baixados (sem mudar o download manual). Exclusões ou mudanças efetuadas diretamente no sistema de arquivos não são refletidas automaticamente no catálogo remoto; o painel local valida existência e tamanho dos arquivos. A lista remota de metadados é limitada aos 100 mais recentes via API; a biblioteca em disco conserva todos. Não há postagem automática em redes sociais, nem armazenamento de arquivos em nuvem. Arquivos grandes via Tunnel dependem de limites de transporte do plano.
 - Observe quotas e limpe metadados históricos no D1 quando necessário; não apague tarefas em andamento ou suas chaves de idempotência. A recuperação de job é por lease, não por checkpoint de frame: se render incompleto foi interrompido, ele é refeito.

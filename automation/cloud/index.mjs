@@ -53,7 +53,8 @@ async function mcp(req,env,q){
 export default {async fetch(req,env){
  const path=new URL(req.url).pathname;
  try{
-  if(!env.DB||!env.ADMIN_TOKEN||!env.WORKER_TOKEN||env.ADMIN_TOKEN.length<32||env.WORKER_TOKEN.length<32||env.ADMIN_TOKEN===env.WORKER_TOKEN)return json({error:'Configure DB and separate secrets'},503);
+  const secrets=[env.ADMIN_TOKEN,env.WORKER_TOKEN,env.OWNER_CODE];
+  if(!env.DB||secrets.some(s=>typeof s!=='string'||s.length<32||s.length>512)||new Set(secrets).size!==3)return json({error:'Configure DB and three separate secrets'},503);
   const requestOrigin=req.headers.get('origin');
   const allowed=['https://edtonatto.github.io','https://chatgpt.com',origin(env)];
   if(requestOrigin&&!allowed.includes(requestOrigin))return json({error:'Origin denied'},403);

@@ -20,7 +20,8 @@ if ($LASTEXITCODE -ne 0) { throw "npm install falhou" }
 npx playwright install chromium
 if ($LASTEXITCODE -ne 0) { throw "Instalacao do Chromium falhou" }
 if (-not (Test-Path config.json)) {
-  $url = Read-Host "URL HTTPS do Cloudflare Worker (sem /mcp)"
+  $url = Read-Host "URL HTTPS do Cloudflare Worker (Enter para kinetica-mcp.edtonatto.workers.dev)"
+  if (-not $url) { $url = "https://kinetica-mcp.edtonatto.workers.dev" }
   $secure = Read-Host "WORKER_TOKEN (o mesmo configurado no Cloudflare)" -AsSecureString
   $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
   try { $workerToken = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }

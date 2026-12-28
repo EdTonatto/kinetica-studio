@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinetica · Automação</title>
 <style>body{margin:auto;max-width:1000px;padding:24px;background:#08111b;color:#e2edf4;font:15px system-ui}a{color:#6ee7d5}h1{font-size:30px}h2{font-size:20px}p,small{color:#a5baca}section{border:1px solid #294355;background:#101e2c;padding:18px;margin:16px 0;border-radius:14px}input,textarea,button,select{font:inherit;color:#e2edf4;background:#08111b;border:1px solid #35536a;border-radius:7px;padding:10px;box-sizing:border-box}textarea{width:100%;min-height:170px;resize:vertical;font:13px monospace}button{background:#14544e;cursor:pointer}button:disabled{opacity:.45}label{display:block;margin:8px 0}article{border-bottom:1px solid #294355;padding:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}article div{flex:1;min-width:200px}progress{width:100%;accent-color:#52bcb1}.flex{display:flex;gap:10px;flex-wrap:wrap}.flex input{flex:1;min-width:160px}</style>
 <a href="./index.html">← Studio manual</a><h1>Automação Kinetica</h1><p>O Studio manual continua independente. O Cloudflare guarda apenas tarefas e metadados; o PC renderiza e armazena os vídeos.</p>
-<section><h2>Conexão</h2><div class="flex"><input id="url" type="url" placeholder="https://kinetica-mcp....workers.dev" aria-label="URL do Worker"><input id="key" type="password" placeholder="Token administrativo" aria-label="Token administrativo"><button id="connect">Conectar</button></div><p id="status" role="status">Desconectado</p><div id="workers"></div><p>Biblioteca no PC: <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener">abrir biblioteca local</a>. Acesso remoto opcional pelo URL do seu Tunnel autenticado.</p></section>
+<section><h2>Conexão</h2><div class="flex"><input id="url" type="url" placeholder="https://kinetica-mcp.edtonatto.workers.dev" value="https://kinetica-mcp.edtonatto.workers.dev" aria-label="URL do Worker"><input id="key" type="password" placeholder="Token administrativo" aria-label="Token administrativo"><button id="connect">Conectar</button></div><p id="status" role="status">Desconectado</p><div id="workers"></div><p>Biblioteca no PC: <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener">abrir biblioteca local</a>. Acesso remoto opcional pelo URL do seu Tunnel autenticado.</p></section>
 <section><h2>Criar lote</h2><p>Até 20 configurações. Cada vídeo terá sua própria seed e tarefa. Para seed automática, omita o campo seed.</p>
 <textarea id="spec" spellcheck="false" aria-label="Configurações JSON">[
   {
@@ -21,7 +21,7 @@
 <section><h2>Biblioteca sincronizada</h2><div id="library">Conecte-se para consultar metadados.</div></section>
 <script type="module">
 const $=id=>document.getElementById(id);let token='',base='',interval,pending=null;
-try{$('url').value=localStorage.getItem('kinetica.cloud.url')||''}catch{}
+try{$('url').value=localStorage.getItem('kinetica.cloud.url')||$('url').defaultValue}catch{}
 async function api(tool,args={}){const r=await fetch(base+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({tool,args}),cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(data.error||'HTTP '+r.status);return data}
 function label(text,tag='div'){const el=document.createElement(tag);el.textContent=text;return el}
 async function refresh(){try{

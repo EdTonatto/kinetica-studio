@@ -21,6 +21,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{DatabaseSync}=
  assert.equal(await q.finish(select.id,'pc-b',select.lease,candidates),true);assert.equal((await q.get(select.id)).result.candidates[0].seed,'K-0');assert.equal((await q.library()).length,1);
  const env={DB:db,ADMIN_TOKEN:'a'.repeat(43),WORKER_TOKEN:'w'.repeat(43),OWNER_CODE:'o'.repeat(43),PUBLIC_URL:'https://kinetica.example',OAUTH_REDIRECT:'https://chatgpt.com/connector_platform_oauth_redirect'};
  const fetch=(p,opts={})=>server.fetch(new Request(env.PUBLIC_URL+p,opts),env);
+ assert.equal((await server.fetch(new Request('https://kinetica.example/health'),{...env,OWNER_CODE:env.ADMIN_TOKEN})).status,503);
+ assert.equal((await server.fetch(new Request('https://kinetica.example/health'),{...env,OWNER_CODE:undefined})).status,503);
  const rpc=(token,method,params)=>fetch('/mcp',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
  assert.equal((await rpc(null,'tools/list')).status,401);assert.equal((await rpc(env.WORKER_TOKEN,'tools/list')).status,401);
  assert.equal((await rpc(env.ADMIN_TOKEN,'tools/list')).status,200);assert.equal((await rpc(env.ADMIN_TOKEN,'initialize',{protocolVersion:'2025-11-25'})).status,200);
