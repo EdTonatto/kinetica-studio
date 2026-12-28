@@ -1,4 +1,5 @@
 importScripts(
+  "../arena-geometry.js",
   "../engine.js",
   "../modes/common.js",
   ...["territory", "ring", "race", "poly", "tiles", "mega"].map(

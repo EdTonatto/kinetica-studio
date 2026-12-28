@@ -47,7 +47,15 @@ assert.equal(await page.locator('#tilesArenaShape').inputValue(),'circle');
 await page.locator('#seedInput').fill('K-0~6~96~0.33~0.12~tiles~hexagonal');
 await page.locator('#validateSeed').click();await page.waitForFunction(()=>!document.querySelector('#validateSeed').disabled);
 assert.equal(await page.locator('#tilesArenaShape').inputValue(),'hexagonal');
-await page.locator('#simulationMode').selectOption('thread');await page.waitForFunction(()=>document.querySelector('#stageTitle').textContent==='Thread Arena');assert.equal(await page.locator('#tilesArenaShape').isVisible(),false);
+await page.locator('#simulationMode').selectOption('thread');await page.waitForFunction(()=>document.querySelector('#stageTitle').textContent==='Thread Arena');assert.equal(await page.locator('#tilesArenaShape').isVisible(),true);assert.equal(await page.locator('#tilesArenaShape').inputValue(),'circle');
+// Global shape selector, portable geometry seed, and deterministic replay.
+await page.locator('#tilesArenaShape').selectOption('hexagonal');
+await page.waitForFunction(()=>!document.querySelector('#validateSeed').disabled);
+const shaped=await page.evaluate(()=>({result:active,seed:portableSeed(active)}));
+assert.equal(shaped.result.config.arenaShape,'hexagonal');assert.ok(shaped.seed.startsWith('AG:'));
+await page.locator('#seedInput').fill(shaped.seed);await page.locator('#validateSeed').click();
+await page.waitForFunction(()=>!document.querySelector('#validateSeed').disabled);
+assert.deepEqual(await page.evaluate(()=>active),shaped.result);
 // Cover generation uses the actual current arena and theme; verify all visible modes.
 for(const [mode,title] of [['thread','THREAD WARS'],['territory','TERRITORY WARS'],['race','MARBLE RACE'],['ring','RING ESCAPE'],['mega','MEGA RING'],['tiles','FALLING TILES']]){
  await page.locator('#simulationMode').selectOption(mode);

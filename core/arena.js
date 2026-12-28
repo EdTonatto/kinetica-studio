@@ -166,7 +166,9 @@
   function seed(c, k) {
     return c[k + "Seed"] || c.master + "/" + k;
   }
-  function inside(c, x, y, phase) {
+  const sharedShapes = {"Retângulo":"rectangle","Pentágono":"pentagon","Octógono":"octagon","Losango":"diamond","Cruz":"cross","Irregular":"irregular","Vertical (9:16)":"fullscreen","Procedural":"procedural","Aleatório":"random"};
+  function inside(c, x, y, phase, geometry) {
+    if (geometry) return K.G.contains(geometry,x,y);
     const r = Math.hypot(x, y),
       a = Math.atan2(y, x);
     switch (c.shape) {
@@ -283,14 +285,14 @@
   // One lattice cell is a collider. The ball diameter is smaller than a cell.
   // Four-neighbour paths leave clearance even next to diagonal corners.
   function build(c) {
-    const phase = K.random(seed(c, "arena"))() * 6.28;
+    const phase = K.random(seed(c, "arena"))() * 6.28, geometry = sharedShapes[c.shape] ? K.G.make(sharedShapes[c.shape],seed(c,"arena")) : null;
     let count = 0;
     for (let i = 0; i < 10000; i++)
       count += +inside(
         c,
         ((i % 100) - 49.5) / 50,
         (Math.floor(i / 100) - 49.5) / 50,
-        phase,
+        phase, geometry,
       );
     if (!count) throw Error("Desenhe ou importe um contorno");
     const n = Math.min(210, Math.ceil(Math.sqrt((c.goal * 10000) / count)) + 4),
@@ -308,7 +310,7 @@
     for (let y = 3; y < 3 + n; y++)
       for (let x = 3; x < 3 + n; x++) {
         const i = y * w + x;
-        if (inside(c, ((x - 2.5) * 2) / n - 1, ((y - 2.5) * 2) / n - 1, phase))
+        if (inside(c, ((x - 2.5) * 2) / n - 1, ((y - 2.5) * 2) / n - 1, phase, geometry))
           mask[i] = 1;
       }
     // Detached accents/dots get a narrow vertical link to the glyph below.

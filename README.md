@@ -127,3 +127,21 @@ nesse caso, ajuste os parâmetros, varie a seed ou amplie a duração. Seeds
 portáteis `TW:` armazenam a configuração e a velocidade calibrada para replay,
 prévia, áudio e exportação determinísticos. A faixa inicial é de 60–90 s e
 pode ser ajustada pelos controles globais (30–90 s).
+
+### Formato de arena compartilhado
+
+Em **Composição → Formato da arena**, escolha circular, quadrada, retangular, triangular, pentagonal, hexagonal, octogonal, losango, estrela, cruz, irregular, vertical (9:16), procedural ou aleatório. A prévia do contorno e a rotação estática ficam acima dos demais parâmetros do motor. Ao mudar de modalidade, o seletor volta ao formato original daquele motor; ao carregar uma seed salva, o formato e a rotação são restaurados.
+
+- Thread Arena: colisão e âncoras dos fios seguem o contorno.
+- Territory Wars (Classic e Frontier): a malha é recortada e as células externas não podem ser conquistadas; a pontuação considera apenas células jogáveis.
+- Falling Tiles: a plataforma é recortada pelo contorno físico.
+- Ring Escape: os anéis concêntricos têm o formato escolhido, com aberturas móveis e reflexão nas seções sólidas. A borda circular de enquadramento não é uma barreira física.
+- Mega Ring: a geometria é aplicada aos anéis, sem parede externa; os anéis continuam crescendo e a câmera acompanha a simulação.
+- Marble Race: o contorno é alongado pela pista vertical, com largura mínima de passagem e linha de chegada aberta.
+- Core Break: o editor de formas do núcleo continua sendo a fonte de verdade e inclui os presets adicionais, além de textos, imagens e desenho livre. A área de lançamento e o paddle não são recortados.
+
+Os presets procedural e aleatório usam a seed (no Core Break, a seed independente da arena). O motor Polyrhythm, atualmente oculto no seletor de modalidades, também usa as geometrias nas suas órbitas.
+
+O formato e a rotação são parte da configuração validada, não apenas do desenho: pré-simulação, timeline, capa e exportação compartilham o mesmo estado. Seeds com formatos novos usam o prefixo `AG:` (Frontier mantém `TW:`, Core Break mantém `CB:`); as seeds antigas e os formatos padrão continuam funcionando. A busca só aceita partidas concluídas dentro da duração escolhida e pode não encontrar uma seed para combinações extremas. O contorno vertical mantém a proporção 9:16, sem modificar a resolução do vídeo.
+
+Teste: `node tests/global-arena.test.cjs`.

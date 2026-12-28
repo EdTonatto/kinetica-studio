@@ -22,19 +22,20 @@ function countdown(s){
 }
 function create(seed,c){
  const {s,rng}=base(seed,c,id);s.size=24+Math.round(c.threads/12);s.cells=new Int8Array(s.size*s.size);s.capacity=s.cells.length;s.collisions=0;s.collapse=null;s.eliminationTicks=schedule(seed,c.count);s.round=0;rng(); // Preserve the original initial-velocity random stream.
- for(const b of s.balls){b.x=.56*Math.cos(b.angle);b.y=.56*Math.sin(b.angle);const a=b.angle+Math.PI/2+rng()*1.8;b.vx=Math.cos(a)*c.speed*(.95+rng()*.3);b.vy=Math.sin(a)*c.speed*(.95+rng()*.3);b.tie=rng();b.speed=Math.hypot(b.vx,b.vy)}
+ for(const b of s.balls){b.x=.56*Math.cos(b.angle);b.y=.56*Math.sin(b.angle);const a=b.angle+Math.PI/2+rng()*1.8;b.vx=Math.cos(a)*c.speed*(.95+rng()*.3);b.vy=Math.sin(a)*c.speed*(.95+rng()*.3);b.tie=rng();b.speed=Math.hypot(b.vx,b.vy);if(s.geometry)[b.x,b.y]=K.G.spawn(s.geometry,b.angle,.56,R)}
  // Every color owns a contiguous region from the first frame.
- for(let k=0;k<s.capacity;k++){const x=(k%s.size+.5)*2/s.size-1,y=(Math.floor(k/s.size)+.5)*2/s.size-1;const b=nearest(s,x,y);s.cells[k]=b.id;b.score++}
+ for(let k=0;k<s.cells.length;k++){const x=(k%s.size+.5)*2/s.size-1,y=(Math.floor(k/s.size)+.5)*2/s.size-1;if(s.geometry&&K.G.signed(s.geometry,x,y)>Math.SQRT2/s.size){s.cells[k]=-2;s.capacity--;continue}const b=nearest(s,x,y);s.cells[k]=b.id;b.score++}
  if(c.frontier){s.frontierRng=K.hash(id+":"+seed);s.eliminationTicks=[];}
  return s
 }
 function nearest(s,x,y,exclude=-1){let best=null,d=Infinity;for(const b of s.balls){if(!b.alive||b.id===exclude||b.collapsing)continue;const q=(b.x-x)**2+(b.y-y)**2;if(q<d){d=q;best=b}}return best}
-function claim(s,k,b,sonic=true){const old=s.cells[k];if(old===b.id)return;if(old>=0){const owner=s.balls[old];if(owner.score===1&&!(owner.collapsing&&s.tick>=s.eliminationTicks[s.round]))return;owner.score--;}s.cells[k]=b.id;b.score++;if(sonic)cut(s,b)}
+function claim(s,k,b,sonic=true){const old=s.cells[k];if(old===b.id||old===-2)return;if(old>=0){const owner=s.balls[old];if(owner.score===1&&!(owner.collapsing&&s.tick>=s.eliminationTicks[s.round]))return;owner.score--;}s.cells[k]=b.id;b.score++;if(sonic)cut(s,b)}
 function paint(s,b){if(b.collapsing)return;const n=s.size,x=Math.floor((b.x+1)*n/2),y=Math.floor((b.y+1)*n/2),radius=s.config.spread>.15?2:1;for(let j=-radius;j<=radius;j++)for(let i=-radius;i<=radius;i++){if(i*i+j*j>radius*radius||x+i<0||x+i>=n||y+j<0||y+j>=n)continue;claim(s,(y+j)*n+x+i,b)}}
-function bounds(s,b,keep){let hit=false;for(const [p,v] of [['x','vx'],['y','vy']]){if(b[p]>LIMIT){b[p]=LIMIT;if(b[v]>0){b[v]=-b[v];hit=true}}else if(b[p]<-LIMIT){b[p]=-LIMIT;if(b[v]<0){b[v]=-b[v];hit=true}}}if(hit){b.impactAt=s.time;wall(s,b,keep)}}
+function legal(s,x,y){return s.geometry?K.G.contains(s.geometry,x,y,R):Math.abs(x)<=LIMIT&&Math.abs(y)<=LIMIT}
+function bounds(s,b,keep){if(s.geometry){if(K.G.bound(s.geometry,b,R)){b.impactAt=s.time;wall(s,b,keep)}return}let hit=false;for(const [p,v] of [['x','vx'],['y','vy']]){if(b[p]>LIMIT){b[p]=LIMIT;if(b[v]>0){b[v]=-b[v];hit=true}}else if(b[p]<-LIMIT){b[p]=-LIMIT;if(b[v]<0){b[v]=-b[v];hit=true}}}if(hit){b.impactAt=s.time;wall(s,b,keep)}}
 function collide(s,a,b,keep){let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=2*R)return;if(d<1e-8){dx=1;dy=0;d=1e-8}const nx=dx/d,ny=dy/d,over=(2*R-d)/2+.00001;a.x-=nx*over;a.y-=ny*over;b.x+=nx*over;b.y+=ny*over;const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel>0){a.vx-=rel*nx;a.vy-=rel*ny;b.vx+=rel*nx;b.vy+=rel*ny;a.impactAt=b.impactAt=s.time;s.collisions++;wall(s,a,keep)}}
 function eliminate(s,b,keep){b.alive=false;b.collapsing=false;b.eliminatedAt=s.time;if(keep)s.events.push({type:'eliminate',id:b.id,x:b.x,y:b.y});if(s.collapse?.id===b.id)s.collapse=null}
-function startCollapse(s,b){b.collapsing=true;const cells=[];for(let k=0;k<s.capacity;k++)if(s.cells[k]===b.id)cells.push(k);cells.sort((a,z)=>{const d=k=>((k%s.size+.5)*2/s.size-1-b.x)**2+((Math.floor(k/s.size)+.5)*2/s.size-1-b.y)**2;return d(z)-d(a)||a-z});s.collapse={id:b.id,cells,cursor:0,start:s.tick}}
+function startCollapse(s,b){b.collapsing=true;const cells=[];for(let k=0;k<s.cells.length;k++)if(s.cells[k]===b.id)cells.push(k);cells.sort((a,z)=>{const d=k=>((k%s.size+.5)*2/s.size-1-b.x)**2+((Math.floor(k/s.size)+.5)*2/s.size-1-b.y)**2;return d(z)-d(a)||a-z});s.collapse={id:b.id,cells,cursor:0,start:s.tick}}
 function classicStep(s,keep){
  const alive=s.balls.filter(b=>b.alive);for(const b of alive){b.x+=b.vx*K.DT;b.y+=b.vy*K.DT;bounds(s,b,keep)}
  for(let k=0;k<4;k++){for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++)collide(s,alive[i],alive[j],keep);for(const b of alive)bounds(s,b,keep)}
@@ -66,7 +67,7 @@ function overlaps(s,b,x=b.x,y=b.y){
  const n=s.size,w=2/n,found=[];
  for(let j=Math.max(0,Math.floor((y-R+1)/w));j<=Math.min(n-1,Math.floor((y+R+1)/w));j++)
  for(let i=Math.max(0,Math.floor((x-R+1)/w));i<=Math.min(n-1,Math.floor((x+R+1)/w));i++){
-  const k=j*n+i;if(s.cells[k]===b.id)continue;
+  const k=j*n+i;if(s.cells[k]===b.id||s.cells[k]===-2)continue;
   const qx=clamp(x,i*w-1,(i+1)*w-1),qy=clamp(y,j*w-1,(j+1)*w-1);
   const dx=x-qx,dy=y-qy;
   if(dx*dx+dy*dy<R*R-1e-12)found.push({k,dx,dy});
@@ -86,7 +87,7 @@ function brush(s,b,hits,nx,ny,radius){
    const forward=-i*nx-j*ny,side=Math.abs(i*ny-j*nx);
    if(f.shape==='circle'&&i*i+j*j>radius*radius)continue;
    if(f.shape==='directional'&&(forward<-.5||forward>radius||side>Math.max(1,radius-forward)))continue;
-   const k=(y+j)*n+x+i;if(s.cells[k]!==b.id)allowed.add(k);
+   const k=(y+j)*n+x+i;if(s.cells[k]!==b.id&&s.cells[k]!==-2)allowed.add(k);
   }
  }
  if(!f.connected)return allowed;
@@ -139,7 +140,7 @@ function applyClaims(s,claims,keep){
    for(const id of losers){
     if(!s.balls[id].alive)continue;
     let first=-1,total=0;
-    for(let k=0;k<s.capacity;k++)if(finalOwner(k)===id){first=k;total++}
+    for(let k=0;k<s.cells.length;k++)if(finalOwner(k)===id){first=k;total++}
     if(total<2)continue;
     const queue=[first],seen=new Set(queue);
     for(let i=0;i<queue.length;i++)for(const q of neighbors(queue[i],s.size))if(finalOwner(q)===id&&!seen.has(q)){seen.add(q);queue.push(q)}
@@ -157,7 +158,7 @@ function recover(s,b){
  const ox=b.x,oy=b.y,w=2/s.size;
  for(let r=w/8;r<=2*R+w;r+=w/8)for(let i=0;i<24;i++){
   const a=i*Math.PI/12+b.angle,x=ox+r*Math.cos(a),y=oy+r*Math.sin(a);
-  if(Math.abs(x)>LIMIT||Math.abs(y)>LIMIT||overlaps(s,b,x,y).length)continue;
+  if(!legal(s,x,y)||overlaps(s,b,x,y).length)continue;
   if(s.balls.some(q=>q!==b&&q.alive&&Math.hypot(q.x-x,q.y-y)<2*R))continue;
   b.x=x;b.y=y;return true;
  }
@@ -178,8 +179,8 @@ function frontierStep(s,keep){
   for(const b of live)advance(s,b,dt/steps,radius,keep,claims);
   for(let i=0;i<live.length;i++)for(let k=i+1;k<live.length;k++){
    const a=live[i],b=live[k],ax=a.x,ay=a.y,bx=b.x,by=b.y;
-   collide(s,a,b,keep);if(Math.abs(a.x)>LIMIT||Math.abs(a.y)>LIMIT||overlaps(s,a).length){a.x=ax;a.y=ay}
-   if(Math.abs(b.x)>LIMIT||Math.abs(b.y)>LIMIT||overlaps(s,b).length){b.x=bx;b.y=by}
+   collide(s,a,b,keep);if(!legal(s,a.x,a.y)||overlaps(s,a).length){a.x=ax;a.y=ay}
+   if(!legal(s,b.x,b.y)||overlaps(s,b).length){b.x=bx;b.y=by}
   }
   applyClaims(s,claims,keep);
   for(const b of live)if(!recover(s,b))eliminate(s,b,keep);

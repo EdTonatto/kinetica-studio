@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),K=require('../simulations.js'),mode=K
 const normals=Array.from({length:6},(_,i)=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]);
 const apothem=Math.sqrt(3)/2,extent=(x,y)=>Math.max(...normals.map(([nx,ny])=>x*nx+y*ny));
 assert.deepEqual(K.options({mode:'tiles',arenaShape:'circle'}),K.options({mode:'tiles'}));
-assert.deepEqual(K.options({mode:'race',arenaShape:'hexagonal'}),K.options({mode:'race'}));
+assert.equal(K.options({mode:'race',arenaShape:'hexagonal'}).arenaShape,'hexagonal');
 assert.equal(K.options({mode:'tiles',arenaShape:'hexagonal'}).arenaShape,'hexagonal');
 const vertices=mode.arenaVertices();
 assert.equal(vertices.length,6);

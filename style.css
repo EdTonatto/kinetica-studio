@@ -48,3 +48,5 @@
 #corePanel small,#coreEdit small{display:block;margin:6px 0}
 #corePanel button:last-child{background:#69edcf;color:#091526;font-weight:bold;width:100%}
 #palette[hidden],.section[hidden],#corePanel[hidden]{display:none!important}
+
+#arenaShapePreview{display:block;width:100%;height:90px;margin-top:8px;border:1px solid #263d4c;border-radius:8px;background:#0a1420;}

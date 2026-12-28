@@ -1,5 +1,5 @@
 (function(root){'use strict';
-const TAU=2*Math.PI,C=root.Kinetica.PALETTE;
+const TAU=2*Math.PI,C=root.Kinetica.PALETTE,G=root.Kinetica.G;
 function megaColor(s,i,border,ink){
  const q=i/Math.max(1,s.total-1),style=s.config.megaStyle;
  if(style==='monochrome')return ink;
@@ -13,14 +13,14 @@ function drawMega(g,s,viewport,border,ink,arenaOnly=false,remaining=0){
  const farthest=Math.hypot(halfWidth,Math.max(top,bottom))+3;
  g.save();
  const indices=m.visibleIndices(s,190,farthest/scale),next=b.stage;
- for(const i of indices){const q=m.ring(s,i,s.time),rad=q.r*scale;if(rad>farthest)continue;
-  g.strokeStyle=megaColor(s,i,border,ink);g.globalAlpha=i===next?1:.72;g.lineWidth=i===next?2.2:Math.max(.65,Math.min(1.3,scale*.72));g.beginPath();g.arc(0,0,rad,q.a+q.gap,q.a+TAU-q.gap);g.stroke()
+ for(const i of indices){const q=m.ring(s,i,s.time),rad=q.r*scale;if(rad*(s.geometry?.min??1)>farthest)continue;
+  g.strokeStyle=megaColor(s,i,border,ink);g.globalAlpha=i===next?1:.72;g.lineWidth=i===next?2.2:Math.max(.65,Math.min(1.3,scale*.72));g.beginPath();G.arc(s.geometry,g,rad,q.a+q.gap,q.a+TAU-q.gap);g.stroke()
  }
  g.globalAlpha=1;
  const x=b.x*scale,y=b.y*scale;
  // Short trail and bounded particle count keep the display inexpensive on mobile.
  for(let i=0;i<s.trail.length;i++){const p=s.trail[i],a=(i+1)/s.trail.length;g.globalAlpha=a*.34;g.fillStyle=megaColor(s,Math.max(0,next-1),border,ink);g.beginPath();g.arc(p.x*scale,p.y*scale,1+a*2.5,0,TAU);g.fill()}
- const burst=s.lastBurst;if(burst&&s.time-burst.time<.32){const age=s.time-burst.time,rad=m.ringRadius(burst.index)*scale,c=megaColor(s,burst.index,border,ink),n=Math.min(24,5+burst.count);g.fillStyle=c;g.globalAlpha=(1-age/.32)*.8;for(let i=0;i<n;i++){const a=burst.angle+(i-n/2)*.105,rr=rad+age*(25+i%4*20);g.beginPath();g.arc(Math.cos(a)*rr,Math.sin(a)*rr,1.3+((i%3)*.45),0,TAU);g.fill()}}
+ const burst=s.lastBurst;if(burst&&s.time-burst.time<.32){const age=s.time-burst.time,rad=m.ringRadius(burst.index,s)*scale,c=megaColor(s,burst.index,border,ink),n=Math.min(24,5+burst.count);g.fillStyle=c;g.globalAlpha=(1-age/.32)*.8;for(let i=0;i<n;i++){const a=burst.angle+(i-n/2)*.105,rr=rad+age*(25+i%4*20);g.beginPath();g.arc(...G.point(s.geometry,a,rr),1.3+((i%3)*.45),0,TAU);g.fill()}}
  if(s.lastImpact&&s.time-s.lastImpact.time<.17){g.globalAlpha=.75*(1-(s.time-s.lastImpact.time)/.17);g.strokeStyle=ink;g.lineWidth=2;g.beginPath();g.arc(s.lastImpact.x*scale,s.lastImpact.y*scale,6+(s.time-s.lastImpact.time)*36,0,TAU);g.stroke()}
  g.globalAlpha=1;const glow=g.createRadialGradient(x,y,1,x,y,13);glow.addColorStop(0,'#ffffff');glow.addColorStop(.30,megaColor(s,Math.max(0,next-1),border,ink));glow.addColorStop(1,'#ffffff00');g.fillStyle=glow;g.beginPath();g.arc(x,y,13,0,TAU);g.fill();g.fillStyle='#fff5dc';g.beginPath();g.arc(x,y,Math.max(2.8,m.CLEAR*scale),0,TAU);g.fill();
  g.restore();
@@ -30,8 +30,8 @@ function draw(g,s,r,border){
  switch(s.config.mode){
  case 'territory': {const n=s.size,d=2*r/n;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const id=s.cells[y*n+x];if(id===-2)continue;g.fillStyle=id<0?'#ffffff09':C[id].color+'88';g.fillRect(-r+x*d+.6,-r+y*d+.6,d-1.2,d-1.2)}break}
  case 'ring':{
-   for(let i=s.rings.length-1;i>=0;i--){const ring=s.rings[i];if(ring.removedAt!==null&&s.time-ring.removedAt>=.45)continue;g.save();g.globalAlpha=ring.removedAt===null?1:Math.max(0,1-(s.time-ring.removedAt)/.45);const a=ring.a+s.time*ring.omega;g.strokeStyle=border+'c8';g.lineCap='round';g.lineWidth=3.5;g.beginPath();g.arc(0,0,ring.r*r,a+ring.gap,a+TAU-ring.gap);g.stroke();for(const sign of [-1,1]){g.fillStyle=border;g.beginPath();g.arc(Math.cos(a+sign*ring.gap)*ring.r*r,Math.sin(a+sign*ring.gap)*ring.r*r,3,0,TAU);g.fill()}g.restore()}
-   for(const b of s.balls){const ring=s.rings[b.stage],color=C[b.id].color;if(ring&&ring.removedAt===null){const a=ring.a+s.time*ring.omega,rel=((b.angle-a)%TAU+TAU)%TAU,lo=ring.gap,hi=TAU-ring.gap;let target=rel;if(rel<lo||rel>hi)target=rel<Math.PI?lo:hi;g.strokeStyle=color;g.lineWidth=5;g.beginPath();g.arc(0,0,ring.r*r,a+Math.max(lo,target-.12),a+Math.min(hi,target+.12));g.stroke()}}
+   for(let i=s.rings.length-1;i>=0;i--){const ring=s.rings[i];if(ring.removedAt!==null&&s.time-ring.removedAt>=.45)continue;g.save();g.globalAlpha=ring.removedAt===null?1:Math.max(0,1-(s.time-ring.removedAt)/.45);const a=ring.a+s.time*ring.omega;g.strokeStyle=border+'c8';g.lineCap='round';g.lineWidth=3.5;g.beginPath();G.arc(s.geometry,g,ring.r*r,a+ring.gap,a+TAU-ring.gap);g.stroke();for(const sign of [-1,1]){g.fillStyle=border;g.beginPath();g.arc(...G.point(s.geometry,a+sign*ring.gap,ring.r*r),3,0,TAU);g.fill()}g.restore()}
+   for(const b of s.balls){const ring=s.rings[b.stage],color=C[b.id].color;if(ring&&ring.removedAt===null){const a=ring.a+s.time*ring.omega,rel=((b.angle-a)%TAU+TAU)%TAU,lo=ring.gap,hi=TAU-ring.gap;let target=rel;if(rel<lo||rel>hi)target=rel<Math.PI?lo:hi;g.strokeStyle=color;g.lineWidth=5;g.beginPath();G.arc(s.geometry,g,ring.r*r,a+Math.max(lo,target-.12),a+Math.min(hi,target+.12));g.stroke()}}
    break;
  }
  case 'race':{
@@ -58,7 +58,7 @@ function draw(g,s,r,border){
     }g.restore()
    }break
  }
- case 'poly':for(const b of s.balls){const c=C[b.id],rad=b.radius*r;g.strokeStyle=c.color+'55';g.lineWidth=1.4;g.beginPath();g.arc(0,0,rad,0,TAU);g.stroke();g.strokeStyle=c.color+'c0';g.lineWidth=3;g.beginPath();g.arc(0,0,rad,b.phase-.55,b.phase);g.stroke();for(let j=0;j<4;j++){const a=j*TAU/4;g.fillStyle=s.time-b.lastCut<.12&&j===b.beat%4?c.light:c.color+'88';g.beginPath();g.arc(Math.cos(a)*rad,Math.sin(a)*rad,3.5,0,TAU);g.fill()}}break;
+ case 'poly':for(const b of s.balls){const c=C[b.id],rad=b.radius*r;g.strokeStyle=c.color+'55';g.lineWidth=1.4;g.beginPath();G.arc(s.geometry,g,rad,0,TAU);g.stroke();g.strokeStyle=c.color+'c0';g.lineWidth=3;g.beginPath();G.arc(s.geometry,g,rad,b.phase-.55,b.phase);g.stroke();for(let j=0;j<4;j++){const a=j*TAU/4;g.fillStyle=s.time-b.lastCut<.12&&j===b.beat%4?c.light:c.color+'88';g.beginPath();g.arc(...G.point(s.geometry,a,rad),3.5,0,TAU);g.fill()}}break;
  }
 }
 root.KineticaRender={draw,drawMega};

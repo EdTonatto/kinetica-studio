@@ -1,7 +1,7 @@
 (function(root,factory){const v=factory(typeof module==='object'?require('./common.js'):root.KineticaCommon);if(typeof module==='object')module.exports=v;else root.KineticaTiles=v})(globalThis,function({K,base,cut,wall,finish,clamp}){
 const id='tiles',R=K.BALL_R,EDGE=1-R,SQ=Math.sqrt(3),HEX_APOTHEM=SQ/2;
 const normals=Array.from({length:6},(_,i)=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]);
-const hexagonal=c=>c.arenaShape==='hexagonal';
+const hexagonal=c=>c.arenaShape==='hexagonal'&&!c.arenaRotation;
 const hexDistance=(x,y)=>Math.max(...normals.map(([nx,ny])=>x*nx+y*ny));
 function arenaVertices(radius=1){return normals.map((_,i)=>[radius*Math.cos(Math.PI/6+i*Math.PI/3),radius*Math.sin(Math.PI/6+i*Math.PI/3)])}
 // Pointy-top axial hex coordinates. The cube rounding gives an exact tile under the center.
@@ -18,11 +18,11 @@ function create(seed,c){
  const n=Math.ceil(2/s.hexRadius);
  for(let q=-n;q<=n;q++)for(let r=-n;r<=n;r++){
   const x=s.hexRadius*SQ*(q+r/2),y=1.5*s.hexRadius*r;
-  if(hexagonal(c)?hexDistance(x,y)>HEX_APOTHEM*(1+s.hexRadius)+1e-9:Math.hypot(x,y)>1+s.hexRadius)continue;
+  if(hexagonal(c)?hexDistance(x,y)>HEX_APOTHEM*(1+s.hexRadius)+1e-9:s.geometry?K.G.signed(s.geometry,x,y)>s.hexRadius+1e-9:Math.hypot(x,y)>1+s.hexRadius)continue;
   s.tileIndex[q+','+r]=s.tiles.length;s.tiles.push({q,r,x,y,damage:0,wear:.013+rng()*.006,crackedAt:-1,brokenAt:-1,owner:-1});
  }
  for(const b of s.balls){
-  b.x=.45*Math.cos(b.angle);b.y=.45*Math.sin(b.angle);const a=b.angle+1.2+rng()*1.8;
+  b.x=.45*Math.cos(b.angle);b.y=.45*Math.sin(b.angle);if(s.geometry&&!hexagonal(c))[b.x,b.y]=K.G.spawn(s.geometry,b.angle,.45,R);const a=b.angle+1.2+rng()*1.8;
   b.speed=c.speed*(.87+rng()*.26);b.vx=Math.cos(a)*b.speed;b.vy=Math.sin(a)*b.speed;
   b.phase=rng()*Math.PI*2;b.unsupported=0;b.impactAt=-10;b.lastImpactTick=-100;
  }
@@ -41,6 +41,7 @@ function bound(s,b,keep){
   }
   return
  }
+ if(s.geometry){if(K.G.bound(s.geometry,b,R))impact(s,b,keep);return}
  const d=Math.hypot(b.x,b.y);if(d>EDGE){
  const nx=b.x/d,ny=b.y/d,v=b.vx*nx+b.vy*ny;b.x=nx*EDGE;b.y=ny*EDGE;
  if(v>0){b.vx-=2*v*nx;b.vy-=2*v*ny;impact(s,b,keep)}
